@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/buy_box.schema.json",
+  "title": "Buy Box",
+  "description": "Structured only. Free text cannot be matched, expired, or audited. See _config/buyers/buy_box_spec.yaml.",
+  "type": "object",
+  "required": [
+    "buy_box_id", "buyer_id", "captured_at", "captured_by", "capture_method", "expires_at",
+    "markets", "property_types", "strategy", "purchase_price_min", "purchase_price_max",
+    "condition_profiles_accepted", "financing_source", "assignment_posture", "close_days_typical"
+  ],
+  "properties": {
+    "buy_box_id": { "type": "string" },
+    "buyer_id": { "type": "string" },
+    "captured_at": { "type": "string", "format": "date-time" },
+    "captured_by": { "type": "string" },
+    "capture_method": {
+      "enum": ["INTERVIEW", "STRUCTURED_FORM", "EMAIL_CONFIRMED", "INFERRED_FROM_PAST_PURCHASES"],
+      "description": "INFERRED never counts toward verified depth on its own."
+    },
+    "expires_at": { "type": "string", "format": "date-time" },
+    "stale": { "type": "boolean", "default": false },
+
+    "markets": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+    "submarkets_excluded": { "type": "array", "items": { "type": "string" } },
+    "property_types": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+    "property_types_excluded": { "type": "array", "items": { "type": "string" } },
+    "strategy": { "enum": ["FLIP", "RENTAL", "BRRRR", "DEVELOPMENT", "OWNER_OCCUPANT", "INSTITUTIONAL", "MIXED"] },
+
+    "purchase_price_min": { "type": "number", "minimum": 0 },
+    "purchase_price_max": { "type": "number", "minimum": 0 },
+    "arv_min": { "type": ["number", "null"] },
+    "arv_max": { "type": ["number", "null"] },
+    "rehab_budget_max": { "type": ["number", "null"] },
+    "max_price_to_arv_percent": { "type": ["number", "null"] },
+
+    "condition_profiles_accepted": {
+      "type": "array",
+      "items": { "enum": ["COSMETIC", "MODERATE", "HEAVY", "GUT", "STRUCTURAL"] },
+      "minItems": 1
+    },
+    "bedrooms_min": { "type": ["number", "null"] },
+    "bathrooms_min": { "type": ["number", "null"] },
+    "living_area_sqft_min": { "type": ["number", "null"] },
+    "living_area_sqft_max": { "type": ["number", "null"] },
+    "lot_sqft_min": { "type": ["number", "null"] },
+    "year_built_min": { "type": ["integer", "null"] },
+
+    "occupancy_accepted": {
+      "type": "array",
+      "items": { "enum": ["VACANT", "OWNER_OCCUPIED", "TENANT_OCCUPIED_LEASE", "TENANT_OCCUPIED_MTM", "SQUATTER_OR_HOLDOVER"] }
+    },
+    "hoa_accepted": { "type": ["boolean", "null"] },
+    "septic_or_well_accepted": { "type": ["boolean", "null"] },
+    "foundation_issues_accepted": { "type": ["boolean", "null"] },
+    "fire_or_flood_damage_accepted": { "type": ["boolean", "null"] },
+
+    "target_return_metric": { "enum": ["PROFIT_DOLLARS", "PROFIT_PERCENT_OF_ARV", "CAP_RATE", "CASH_ON_CASH", "DSCR", "YIELD_ON_COST", null] },
+    "target_return_value": { "type": ["number", "null"] },
+
+    "financing_source": { "enum": ["CASH", "HARD_MONEY", "PRIVATE_LENDER", "DSCR_LOAN", "CONVENTIONAL", "LINE_OF_CREDIT", "INSTITUTIONAL_FACILITY"] },
+    "assignment_posture": { "enum": ["ACCEPTS_ASSIGNMENT", "REQUIRES_DOUBLE_CLOSE", "EITHER", "REFUSES_BOTH"] },
+    "close_days_typical": { "type": "integer", "minimum": 0 },
+    "close_days_minimum": { "type": ["integer", "null"] },
+
+    "known_exclusions": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Advisory free text. Can only narrow a match, never widen one."
+    },
+
+    "cells": {
+      "type": "array",
+      "description": "Derived buy-box cells this box occupies. Computed, not entered.",
+      "items": {
+        "type": "object",
+        "required": ["cell_id"],
+        "properties": {
+          "cell_id": { "type": "string" },
+          "submarket": { "type": "string" },
+          "property_type": { "type": "string" },
+          "price_band_low": { "type": "number" },
+          "price_band_high": { "type": "number" },
+          "condition_profile": { "type": "string" },
+          "strategy": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

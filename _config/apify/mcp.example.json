@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "apify-remote-oauth": {
+      "url": "https://mcp.apify.com?tools=actors,runs,storage,docs"
+    },
+    "apify-local-stdio": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@apify/actors-mcp-server"
+      ],
+      "env": {
+        "APIFY_TOKEN": "${APIFY_TOKEN}"
+      }
+    }
+  },
+  "notes": [
+    "Use one configuration path, not both, unless your client requires it.",
+    "Keep production tool exposure narrower than operator/research tooling.",
+    "Do not put a real token in this file."
+  ]
+}

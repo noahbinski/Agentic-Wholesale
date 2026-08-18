@@ -1,0 +1,194 @@
+# Canonical deal scoring. engine/scoring/deal_score.py loads this file.
+# Hard gates run first and are not weighted. A gate failure is not a low score;
+# it is a stop with a reason code.
+version: "1.1"
+status: "RULES_BASED_UNCALIBRATED"
+calibration:
+  # No learned model ships until there are enough terminal outcomes to fit one.
+  learned_model_enabled: false
+  minimum_closed_deals_before_calibration: 40
+  minimum_failed_deals_before_calibration: 40
+  until_then: "TRANSPARENT_RULES_ONLY_NO_PREDICTED_PROBABILITY"
+  prohibited: "Presenting a rules-based score as a probability of closing."
+
+hard_gates:
+  # Evaluated in order. First failure stops scoring and sets the reason code.
+  # Codes are FAMILY.SPECIFIC from shared/taxonomies/reason_codes.md. A bare family
+  # name tells an operator which department to blame, not what went wrong, and
+  # `engine.cli doctor` rejects one.
+  - id: "MARKET_INACTIVE"
+    check: "market.status != APPROVED or configuration hash mismatch"
+    reason_code: "LICENSE_REGISTRATION.MARKET_NOT_ACTIVATED"
+  - id: "SOURCE_RIGHTS_FAILURE"
+    check: "any contributing source_record lacks an ALLOW permitted_use_decision for this purpose"
+    reason_code: "SOURCE_RIGHTS.PURPOSE_NOT_APPROVED"
+  - id: "PROHIBITED_PROPERTY_TYPE"
+    check: "property_type in target_market.asset_scope.excluded_property_types"
+    reason_code: "DATA_QUALITY.PROPERTY_TYPE_EXCLUDED"
+  - id: "OUT_OF_FOOTPRINT"
+    check: "property not within approved counties/cities/zips or inside excluded_areas"
+    reason_code: "DATA_QUALITY.OUT_OF_MARKET_LEAKAGE"
+  - id: "IDENTITY_UNRESOLVED"
+    check: "canonical property identity confidence below entity resolution threshold"
+    reason_code: "IDENTITY_AUTHORITY.PROPERTY_IDENTITY_UNRESOLVED"
+  - id: "INSUFFICIENT_COMP_EVIDENCE"
+    check: "comp set fails comp_policy.minimum_evidence for the current stage"
+    reason_code: "COMPS.INSUFFICIENT_COUNT"
+  - id: "NONVIABLE_ECONOMICS"
+    check: "conservative-case fee below exit_models.approval_gates.minimum_conservative_fee_usd"
+    reason_code: "ECONOMICS.BELOW_MINIMUM_FEE"
+  - id: "NO_BUYER_LIQUIDITY"
+    check: "zero verified buyers whose current buy box contains this property and price band"
+    reason_code: "BUYER_LIQUIDITY.DRY_CELL"
+  - id: "NONASSIGNABLE_INTENDED_EXIT"
+    check: "intended exit not permitted by contract, market policy, or title partner"
+    reason_code: "CONTRACT.NONASSIGNABLE_FOR_INTENDED_EXIT"
+  - id: "CONTACT_PROHIBITED"
+    check: "no channel has an eligible contact decision and no agent path exists"
+    reason_code: "DNC_CONSENT.CHANNEL_BLOCKED_BY_POLICY"
+  - id: "DISCLOSURE_OR_TEMPLATE_FAILURE"
+    check: "required disclosure or approved template missing or expired for this market"
+    reason_code: "DISCLOSURE.REQUIRED_MISSING"
+  - id: "DISTRESS_OVERLAY_UNRESOLVED"
+    check: "distress flag present and market pack requires legal review not yet completed"
+    reason_code: "DISTRESS_OVERLAY.POLICY_MISSING"
+  # The next two mirror decisions the offer rule already made and blocked on.
+  # They are gates here so a deal cannot be scored past a failure that happened
+  # upstream. They pass when the value is absent, because deal scoring runs at
+  # stage 06 and the offer rule runs at stage 05/11 -- an unevaluated rule is not
+  # a failed one, and the stage that owns the decision is the one that stops.
+  - id: "MARKET_REGIME_UNSET"
+    check: "market_regime_approved is explicitly false, so no discount factor exists"
+    reason_code: "ECONOMICS.MARKET_REGIME_UNSET"
+  - id: "RULE_OFFER_NONVIABLE"
+    check: "the strategy offer rule yields no price that clears the minimum fee after the buyer pressure test"
+    reason_code: "ECONOMICS.BUYER_PROFIT_BELOW_FLOOR"
+
+# Weighted score, 0-100. Only computed when every hard gate passes.
+# Weights must total `weights_total` below, because the bands are expressed on the
+# same scale. Changing a weight without rebalancing silently moves every band.
+weights_total: 100
+features:
+  expected_net_contribution:
+    weight: 16
+    direction: "HIGHER_IS_BETTER"
+    source: "engine/underwriting/exits.py:conservative_case.net_contribution_usd"
+    normalization: { method: "LINEAR_CLAMP", min: 0, max: 40000 }
+  buyer_profit_headroom:
+    # What the end buyer clears above the pressure-test floor. A deal sitting
+    # exactly at the floor is one bad rehab surprise from being unassignable;
+    # one at double the floor survives being wrong. This is the single best
+    # predictor of whether a contract actually gets taken, which is why it
+    # outweighs the operator's own margin ratio.
+    weight: 10
+    direction: "HIGHER_IS_BETTER"
+    source: "engine/underwriting/offer_model.py:pressure_test.buyer_net_profit_at_rule_price"
+    normalization: { method: "LINEAR_CLAMP", min: 30000, max: 60000 }
+  conservative_margin_ratio:
+    weight: 8
+    direction: "HIGHER_IS_BETTER"
+    source: "conservative fee / contract price"
+    normalization: { method: "LINEAR_CLAMP", min: 0.0, max: 0.20 }
+  downside_survival:
+    weight: 8
+    direction: "HIGHER_IS_BETTER"
+    source: "fraction of sensitivity_cases with non-negative fee"
+    normalization: { method: "LINEAR_CLAMP", min: 0.0, max: 1.0 }
+  comp_confidence:
+    weight: 8
+    direction: "HIGHER_IS_BETTER"
+    source: "engine/underwriting/comps.py:comp_set.confidence"
+    normalization: { method: "PASSTHROUGH_0_1" }
+  comp_strict_band_compliance:
+    # Share of the included comps that sit inside the strict radius, recency,
+    # size, and bed/bath bands. Distinct from comp_confidence, which is about
+    # corroboration and dispersion: a set can be well corroborated and tightly
+    # clustered and still be four sales from the wrong side of the boundary.
+    weight: 6
+    direction: "HIGHER_IS_BETTER"
+    source: "engine/underwriting/comps.py:evidence_check.within_strict_bands_count / comp_count"
+    normalization: { method: "PASSTHROUGH_0_1" }
+  repair_confidence:
+    weight: 6
+    direction: "HIGHER_IS_BETTER"
+    source: "engine/underwriting/repair.py:estimate.confidence"
+    normalization: { method: "PASSTHROUGH_0_1" }
+  buyer_match_depth:
+    weight: 10
+    direction: "HIGHER_IS_BETTER"
+    source: "engine/scoring/buyer_liquidity.py:cell.verified_buyer_count"
+    normalization: { method: "LINEAR_CLAMP", min: 0, max: 8 }
+  buyer_close_performance:
+    weight: 5
+    direction: "HIGHER_IS_BETTER"
+    source: "weighted mean close rate of matching buyers"
+    normalization: { method: "PASSTHROUGH_0_1" }
+  seller_motivation_pillars:
+    # How many of motivation, timeline, condition, and price the seller has
+    # actually stated. A property with good numbers and an unmotivated owner is
+    # not a deal, and this is the only feature that measures the seller rather
+    # than the asset.
+    #
+    # Counts stated pillars, not inferred ones. A model's guess about why
+    # someone might sell is a hypothesis, and a hypothesis is never a scoring
+    # input -- see _config/signals/signal_taxonomy.yaml.
+    weight: 6
+    direction: "HIGHER_IS_BETTER"
+    source: "engine signal assessment: count of the four negotiation pillars with FACT-kind evidence"
+    normalization: { method: "LINEAR_CLAMP", min: 0, max: 4 }
+  motivation_evidence_quality:
+    weight: 4
+    direction: "HIGHER_IS_BETTER"
+    source: "engine signal assessment evidence tier"
+    normalization: { method: "PASSTHROUGH_0_1" }
+  title_authority_occupancy_risk:
+    weight: 5
+    direction: "LOWER_IS_BETTER"
+    source: "count and severity of open identity/authority/occupancy flags"
+    normalization: { method: "LINEAR_CLAMP", min: 0, max: 5 }
+  data_freshness:
+    weight: 3
+    direction: "HIGHER_IS_BETTER"
+    source: "age of newest contributing source record vs market freshness policy"
+    normalization: { method: "LINEAR_CLAMP_INVERTED_DAYS", min: 0, max: 30 }
+  legal_and_contract_friction:
+    weight: 2
+    direction: "LOWER_IS_BETTER"
+    source: "count of market-pack conditions that require extra review"
+    normalization: { method: "LINEAR_CLAMP", min: 0, max: 6 }
+  required_human_minutes:
+    weight: 3
+    direction: "LOWER_IS_BETTER"
+    source: "estimated operator minutes to next decision"
+    normalization: { method: "LINEAR_CLAMP", min: 5, max: 120 }
+
+missing_feature_policy:
+  # A missing feature is never imputed to a favourable value.
+  #
+  # The ceiling is a third of the feature list, not a fixed small number. Real
+  # listings arrive without a bathroom count, without buyer close history,
+  # without a stated seller timeline; a ceiling tuned so that ordinary gaps
+  # block would turn "we know less about this one" into "we refuse to look at
+  # this one", which is the failure this model exists to avoid.
+  action: "SCORE_AS_WORST_AND_FLAG"
+  flag_reason_code: "DATA_QUALITY.MISSING_FEATURE_LIMIT"
+  max_missing_features_before_block: 5
+
+bands:
+  # Bands drive queue placement, not automatic action.
+  - { name: "PRIORITY",   min_score: 72, action: "TOP_OF_OPERATOR_QUEUE" }
+  - { name: "STANDARD",   min_score: 52, action: "NORMAL_QUEUE" }
+  - { name: "WATCH",      min_score: 34, action: "MONITOR_FOR_PRICE_OR_STATUS_CHANGE" }
+  - { name: "LOW",        min_score: 0,  action: "NO_OUTREACH_WITHOUT_OPERATOR_OVERRIDE" }
+
+output_requirements:
+  decomposable_into_named_features: true
+  every_feature_value_traces_to_deterministic_source: true
+  llm_generated_feature_values_prohibited: true
+  score_without_all_gate_results_prohibited: true
+  band_alone_never_authorizes_contact: true
+
+prohibited_features:
+  # See _config/signals/prohibited_features.md for the full policy and proxy list.
+  reference: "_config/signals/prohibited_features.md"
+  enforcement: "Any feature resolving to a protected class or a proxy is a build-blocking defect."

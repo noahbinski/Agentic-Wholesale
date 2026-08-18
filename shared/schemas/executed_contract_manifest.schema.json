@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/executed_contract_manifest.schema.json",
+  "title": "Executed Contract Manifest",
+  "description": "Stage 13. Validates an executed contract, establishes rights and deadlines, and never accepts a counterparty version as the working document.",
+  "type": "object",
+  "required": [
+    "contract_id", "deal_id", "market_id", "document", "execution", "clause_diff",
+    "rights", "deadlines", "status", "created_at"
+  ],
+  "properties": {
+    "contract_id": { "type": "string" },
+    "deal_id": { "type": "string" },
+    "property_id": { "type": "string" },
+    "market_id": { "type": "string" },
+    "offer_id": { "type": ["string", "null"] },
+
+    "document": {
+      "type": "object",
+      "required": ["document_uri", "document_sha256", "template_id", "template_version", "template_sha256"],
+      "properties": {
+        "document_uri": { "type": "string" },
+        "document_sha256": { "type": "string" },
+        "template_id": { "type": "string" },
+        "template_version": { "type": "string" },
+        "template_sha256": { "type": "string" },
+        "immutable_storage_verified": { "type": "boolean" },
+        "addenda": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["addendum_id", "document_sha256"],
+            "properties": {
+              "addendum_id": { "type": "string" },
+              "name": { "type": ["string", "null"] },
+              "document_sha256": { "type": "string" },
+              "template_id": { "type": ["string", "null"] },
+              "precedence_over_main": { "type": ["boolean", "null"] }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+
+    "execution": {
+      "type": "object",
+      "required": ["fully_executed", "effective_date", "signatures"],
+      "properties": {
+        "fully_executed": { "type": "boolean" },
+        "effective_date": { "type": ["string", "null"], "format": "date" },
+        "signatures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["party_role", "signer_name", "signed_at", "method"],
+            "properties": {
+              "party_role": { "enum": ["SELLER", "BUYER", "WITNESS", "NOTARY", "OTHER"] },
+              "signer_name": { "type": "string" },
+              "signer_capacity": { "type": ["string", "null"] },
+              "authority_evidence_id": { "type": ["string", "null"] },
+              "signed_at": { "type": "string", "format": "date-time" },
+              "method": { "enum": ["WET_INK", "ESIGN", "NOTARIZED", "RON"] },
+              "esign_audit_certificate_uri": { "type": ["string", "null"] },
+              "document_sha256_signed": { "type": ["string", "null"] }
+            },
+            "additionalProperties": false
+          }
+        },
+        "missing_signatures_or_initials": { "type": "array", "items": { "type": "string" } },
+        "all_required_signers_present": { "type": ["boolean", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "clause_diff": {
+      "type": "object",
+      "required": ["protected_text_matches", "differences"],
+      "properties": {
+        "protected_text_matches": { "type": "boolean" },
+        "comparison_method": { "type": ["string", "null"] },
+        "differences": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["clause_id", "kind"],
+            "properties": {
+              "clause_id": { "type": "string" },
+              "kind": { "enum": ["FILLED_FIELD", "PROTECTED_CLAUSE_CHANGED", "CLAUSE_ADDED", "CLAUSE_REMOVED", "FORMATTING_ONLY"] },
+              "expected_sha256": { "type": ["string", "null"] },
+              "observed_sha256": { "type": ["string", "null"] },
+              "plain_language_summary": { "type": ["string", "null"] },
+              "requires_counsel": { "type": "boolean" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "blocking_difference_count": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+
+    "rights": {
+      "type": "object",
+      "description": "Read from protected clauses and reported. The system never asserts a right the clause does not grant.",
+      "required": ["assignment_permitted", "marketing_permitted"],
+      "properties": {
+        "assignment_permitted": { "enum": ["YES", "NO", "CONDITIONAL", "AMBIGUOUS"] },
+        "assignment_clause_citation": { "type": ["string", "null"] },
+        "assignment_conditions": { "type": "array", "items": { "type": "string" } },
+        "marketing_permitted": { "enum": ["YES", "NO", "CONDITIONAL", "AMBIGUOUS"] },
+        "marketing_clause_citation": { "type": ["string", "null"] },
+        "access_rights_summary": { "type": ["string", "null"] },
+        "inspection_rights_summary": { "type": ["string", "null"] },
+        "intended_exit_supported": { "type": ["boolean", "null"] },
+        "fallback_exit_supported": { "type": ["boolean", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "economics": {
+      "type": "object",
+      "properties": {
+        "purchase_price": { "type": ["number", "null"] },
+        "earnest_money_amount": { "type": ["number", "null"] },
+        "earnest_money_holder": { "type": ["string", "null"] },
+        "earnest_money_delivered_at": { "type": ["string", "null"], "format": "date-time" },
+        "option_or_termination_fee": { "type": ["number", "null"] },
+        "seller_concessions": { "type": ["number", "null"] },
+        "matches_approved_envelope": { "type": ["boolean", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "deadlines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["deadline_id", "name", "due_at", "owner_role", "derived_from"],
+        "properties": {
+          "deadline_id": { "type": "string" },
+          "name": { "type": "string" },
+          "due_at": { "type": "string", "format": "date-time" },
+          "owner_role": { "type": "string" },
+          "derived_from": { "type": "string", "description": "Clause citation or computation basis." },
+          "hard": { "type": "boolean" },
+          "time_is_of_the_essence": { "type": ["boolean", "null"] },
+          "blocks_on_miss": { "type": "array", "items": { "type": "string" } },
+          "status": { "enum": ["SCHEDULED", "MET", "MISSED", "WAIVED", "EXTENDED"] }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "cancellation_window": {
+      "type": ["object", "null"],
+      "properties": {
+        "applies": { "type": "boolean" },
+        "basis": { "type": ["string", "null"] },
+        "expires_at": { "type": ["string", "null"], "format": "date-time" },
+        "blocks_disposition": { "type": "boolean" },
+        "blocks_assignment": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+
+    "abstract": { "type": ["string", "null"], "description": "Model-produced plain-language abstract with clause citations. Not an interpretation." },
+    "ambiguities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["clause_id", "description"],
+        "properties": {
+          "clause_id": { "type": "string" },
+          "description": { "type": "string" },
+          "escalated_to_counsel": { "type": "boolean" }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "title_opening": {
+      "type": ["object", "null"],
+      "properties": {
+        "ordered_at": { "type": ["string", "null"], "format": "date-time" },
+        "closing_agent": { "type": ["string", "null"] },
+        "order_reference": { "type": ["string", "null"] },
+        "packet_uri": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "status": { "enum": ["VALIDATED", "PENDING_REVIEW", "BLOCKED", "TERMINATED"] },
+    "reason_codes": { "type": "array", "items": { "type": "string" } },
+    "created_at": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false
+}

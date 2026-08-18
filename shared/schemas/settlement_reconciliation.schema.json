@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/settlement_reconciliation.schema.json",
+  "title": "Closing Packet Status and Settlement Reconciliation",
+  "description": "Stage 17. The platform reconciles and flags. It never approves a settlement statement, generates wire instructions, or moves money.",
+  "type": "object",
+  "required": ["closing_id", "deal_id", "exit_path", "wire_controls", "reconciliation", "status", "created_at"],
+  "properties": {
+    "closing_id": { "type": "string" },
+    "deal_id": { "type": "string" },
+    "contract_id": { "type": "string" },
+    "disposition_id": { "type": ["string", "null"] },
+    "exit_path": { "enum": ["ASSIGNMENT", "DOUBLE_CLOSE"] },
+
+    "parties": {
+      "type": "object",
+      "properties": {
+        "seller_name": { "type": ["string", "null"] },
+        "buyer_name": { "type": ["string", "null"] },
+        "assignee_name": { "type": ["string", "null"] },
+        "closing_agent": { "type": ["string", "null"] },
+        "closing_agent_verified": { "type": ["boolean", "null"] },
+        "transactional_funder": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "checklist": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["item", "status", "owner_role"],
+        "properties": {
+          "item": { "type": "string" },
+          "category": { "enum": ["DOCUMENT", "DEPOSIT", "TITLE_CONDITION", "FUNDING", "SIGNATURE", "ACCESS", "DISCLOSURE", "OTHER"] },
+          "status": { "enum": ["PENDING", "RECEIVED", "SATISFIED", "BLOCKING", "WAIVED"] },
+          "owner_role": { "type": "string" },
+          "due_at": { "type": ["string", "null"], "format": "date-time" },
+          "evidence_id": { "type": ["string", "null"] },
+          "applies_to_leg": { "enum": ["A_B", "B_C", "BOTH", null] }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "deposits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "amount", "holder", "status"],
+        "properties": {
+          "kind": { "enum": ["SELLER_SIDE_EARNEST", "BUYER_SIDE_EARNEST", "ASSIGNMENT_DEPOSIT"] },
+          "amount": { "type": "number" },
+          "holder": { "type": "string", "description": "Licensed escrow, title, or attorney trust. Never the operator." },
+          "due_at": { "type": ["string", "null"], "format": "date-time" },
+          "funded_at": { "type": ["string", "null"], "format": "date-time" },
+          "status": { "enum": ["SCHEDULED", "FUNDED", "LATE", "SHORT", "FAILED", "RELEASED"] },
+          "hard_at": { "type": ["string", "null"], "format": "date-time" }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "wire_controls": {
+      "type": "object",
+      "required": ["locked", "platform_generated_instructions"],
+      "properties": {
+        "platform_generated_instructions": {
+          "const": false,
+          "description": "The platform never generates, alters, or transmits wire instructions."
+        },
+        "locked": { "type": "boolean" },
+        "lock_triggers": {
+          "type": "array",
+          "items": { "enum": ["INSTRUCTION_CHANGE", "LATE_INSTRUCTION", "DOMAIN_ANOMALY", "REPLY_TO_MISMATCH", "PERSONAL_EMAIL_ACCOUNT", "URGENCY_OR_SECRECY", "BENEFICIARY_NAME_MISMATCH", "NEW_BENEFICIARY", "SPLIT_OR_REDIRECT_REQUEST"] }
+        },
+        "locked_at": { "type": ["string", "null"], "format": "date-time" },
+        "verification": {
+          "type": ["object", "null"],
+          "properties": {
+            "called_number": { "type": ["string", "null"], "description": "Must be the independently obtained registry number." },
+            "number_source": { "enum": ["VERIFIED_CONTACT_REGISTRY", "OTHER", null] },
+            "caller": { "type": ["string", "null"] },
+            "spoke_with": { "type": ["string", "null"] },
+            "called_at": { "type": ["string", "null"], "format": "date-time" },
+            "outcome": { "enum": ["CONFIRMED", "DENIED_BY_AGENT", "INCONCLUSIVE", null] }
+          },
+          "additionalProperties": false
+        },
+        "released_by": { "type": ["string", "null"], "description": "FINANCE_OWNER or an authorized signer only." },
+        "released_at": { "type": ["string", "null"], "format": "date-time" },
+        "two_person_approval": {
+          "type": ["object", "null"],
+          "properties": {
+            "preparer": { "type": "string" },
+            "approver": { "type": "string" },
+            "distinct_identities": { "type": "boolean" },
+            "approved_at": { "type": "string", "format": "date-time" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+
+    "reconciliation": {
+      "type": "object",
+      "required": ["lines", "total_variance_usd", "within_threshold", "approved_by_human"],
+      "properties": {
+        "settlement_statement_uri": { "type": ["string", "null"] },
+        "settlement_statement_sha256": { "type": ["string", "null"] },
+        "leg": { "enum": ["A_B", "B_C", "COMBINED", null] },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["category", "statement_amount", "expected_amount", "variance"],
+            "properties": {
+              "line_label": { "type": ["string", "null"] },
+              "category": { "type": "string", "description": "A category from _config/underwriting/transaction_costs.yaml." },
+              "party": { "enum": ["SELLER", "OPERATOR", "BUYER", "AGENT", "OTHER", null] },
+              "statement_amount": { "type": "number" },
+              "expected_amount": { "type": "number" },
+              "expected_basis": { "type": ["string", "null"] },
+              "variance": { "type": "number" },
+              "explained": { "type": "boolean" },
+              "explanation": { "type": ["string", "null"] }
+            },
+            "additionalProperties": false
+          }
+        },
+        "gross_fee": { "type": ["number", "null"] },
+        "net_contribution": { "type": ["number", "null"] },
+        "total_variance_usd": { "type": "number" },
+        "unexplained_variance_usd": { "type": ["number", "null"] },
+        "within_threshold": { "type": "boolean" },
+        "approved_by_human": {
+          "type": "boolean",
+          "description": "A human approves the settlement. The model prepares and flags only."
+        },
+        "approved_by": { "type": ["string", "null"] },
+        "approved_at": { "type": ["string", "null"], "format": "date-time" }
+      },
+      "additionalProperties": false
+    },
+
+    "closing_confirmation": {
+      "type": ["object", "null"],
+      "properties": {
+        "funded_at": { "type": ["string", "null"], "format": "date-time" },
+        "recorded_at": { "type": ["string", "null"], "format": "date-time" },
+        "recording_reference": { "type": ["string", "null"] },
+        "confirmed_by": { "type": ["string", "null"] },
+        "final_documents_uri": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "blockers": { "type": "array", "items": { "type": "string" } },
+    "status": { "enum": ["COORDINATING", "READY_TO_CLOSE", "LOCKED", "CLOSED", "FAILED", "CANCELLED"] },
+    "reason_codes": { "type": "array", "items": { "type": "string" } },
+    "created_at": { "type": "string", "format": "date-time" },
+    "updated_at": { "type": ["string", "null"], "format": "date-time" }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,99 @@
+# Canonical numeric terms of a wholesale transaction.
+#
+# field_map.yaml says WHERE each contract field comes from. This file says what
+# VALUE is acceptable. They are separate because the map is about document
+# assembly and these are about deal structure, and the same numbers are consumed
+# by stages that never render a document.
+#
+# Nothing here is legal text. Every clause remains the counsel-certified template
+# in _config/compliance/states/<STATE>/attorney_approved_templates/, and the
+# system fills approved fields inside it and nothing else.
+version: "1.0"
+status: "STRATEGY_BASELINE_REQUIRES_COUNSEL_AND_TITLE_CONFIRMATION"
+currency: "USD"
+
+inspection_contingency:
+  # The safety valve the whole model rests on. An initial offer is made on a
+  # per-square-foot repair estimate, and what makes that defensible is that the
+  # contract is cancellable while the estimate is corrected. Shorten this window
+  # and the offer basis has to get correspondingly harder.
+  minimum_days: 14
+  target_days: 21
+  maximum_days: 30
+  required_for_initial_offer: true
+  # Below the minimum, a rough repair basis is no longer covered and the offer
+  # needs component-level evidence to stand behind it.
+  short_window_requires_binding_grade_repair_evidence: true
+  cancellation_notice_lead_days: 2
+  # Filed at least this far ahead of expiry when no assignee is secured. Letting
+  # the window lapse converts a cancellable contract into a live obligation, and
+  # the deposit with it.
+  auto_flag_days_before_expiry: 5
+  runbook: "shared/runbooks/inspection_window_expiry.md"
+
+seller_side_earnest_money:
+  # Nominal and held by the closing agent, never by the operator.
+  minimum_usd: 100
+  target_usd: 250
+  maximum_usd: 500
+  held_by: "TITLE_PARTNER_OR_CLOSING_ATTORNEY"
+  refundable_within_inspection_period: true
+  operator_may_hold_funds: false
+  above_maximum_requires_approval: true
+  approver_role: "PRINCIPAL"
+
+assignee_deposit:
+  # Non-refundable on assignment. This is what makes a buyer's word cost
+  # something, and it is the single largest control on disposition fall-through.
+  minimum_usd: 2500
+  target_usd: 5000
+  percent_of_purchase_price_alternative: 10
+  basis_rule: "HIGHER_OF_TARGET_USD_AND_PERCENT"
+  non_refundable: true
+  held_by: "TITLE_PARTNER_OR_CLOSING_ATTORNEY"
+  forfeits_to_operator_on_buyer_default: true
+  # Waiving it is a decision with a name attached, not a default.
+  waiver_allowed: true
+  waiver_approver_role: "PRINCIPAL"
+  waiver_must_record: ["deal_id", "buyer_id", "justification", "approver"]
+
+buyer_verification:
+  # Verified before an assignment is executed, not after.
+  proof_of_funds_required: true
+  proof_of_funds_must_cover: "ASSIGNMENT_PURCHASE_PRICE"
+  accepted_evidence:
+    - "BANK_STATEMENT_DATED_WITHIN_POLICY_WINDOW"
+    - "HARD_MONEY_PRE_APPROVAL_LETTER"
+    - "TITLE_PARTNER_CONFIRMED_ESCROW_BALANCE"
+  max_age_days: 30
+  reason_code_when_unverified: "FUNDING.PROOF_OF_FUNDS_UNVERIFIED"
+  operator_generated_proof_of_funds_prohibited: true
+  # An automatically produced proof-of-funds letter asserts liquid capital that
+  # has to actually exist. The system never generates, signs, or forwards one on
+  # the operator's behalf; a funder or bank issues it and the system records it.
+
+assignment_clause:
+  # Presence is verified. The text is the certified template's and is never
+  # authored, edited, or reworded here.
+  required: true
+  verification: "PRESENCE_AND_HASH_MATCH_AGAINST_CERTIFIED_TEMPLATE"
+  reason_code_when_absent: "CONTRACT.NONASSIGNABLE_FOR_INTENDED_EXIT"
+  reason_code_when_altered: "CONTRACT.PROTECTED_CLAUSE_CHANGED"
+  substitute_when_prohibited: "DOUBLE_CLOSE"
+  # Several states restrict assigning equitable interest. Where they do, the
+  # answer is a double close with transactional funding, priced through
+  # exit_models.yaml:wholesaler.double_close_additional_costs, not a workaround.
+
+marketing_of_equitable_interest:
+  # Marketing a contract can itself be regulated brokerage activity. The market
+  # pack decides; absent a decision this stays blocked.
+  permitted: null
+  decided_by: "_config/compliance/states/<STATE>/"
+  reason_code_when_unresolved: "CONTRACT.MARKETING_RIGHTS_INSUFFICIENT"
+  transaction_count_limit_per_12_months: null
+  transaction_count_limit_basis: ""
+
+output_requirements:
+  every_term_traces_to_this_file_or_the_market_pack: true
+  out_of_band_value_requires_named_approver: true
+  no_term_is_defaulted_silently: true

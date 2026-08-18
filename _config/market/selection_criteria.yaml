@@ -1,0 +1,31 @@
+version: "1.0"
+total_points: 100
+minimum_candidates: 12
+preferred_candidates: 15
+criteria:
+  legal_and_licensing_fit: 18
+  verified_buyer_liquidity: 16
+  spread_and_affordability: 14
+  opportunity_density: 12
+  closing_and_exit_friendliness: 10
+  apify_source_quality_and_cost: 10
+  competition_and_access: 7
+  underwriting_predictability: 5
+  outreach_compliance_burden: 4
+  remote_operability: 4
+hard_disqualifiers:
+  - required_license_or_registration_will_not_be_obtained
+  - no_supportive_title_or_closing_partner
+  - insufficient_verified_buyer_depth
+  - no_defensible_comp_candidate_coverage
+  - source_unit_economics_fail
+  - strategy_depends_on_prohibited_outreach_or_access_bypass
+  - no_fallback_for_critical_scraper
+sensitivity_tests:
+  - verified_buyer_liquidity_plus_5
+  - legal_and_licensing_fit_plus_5
+  - apify_source_quality_and_cost_plus_5
+  - assignment_fee_minus_25_percent
+  - actor_costs_double
+  - primary_actor_unavailable
+  - conversion_rates_half_base_case

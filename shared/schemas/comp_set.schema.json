@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/comp_set.schema.json",
+  "title": "Comp Set",
+  "description": "Stage 05/11. Every candidate considered, every exclusion reasoned, every inclusion traceable.",
+  "type": "object",
+  "required": [
+    "comp_set_id", "property_id", "market_id", "policy_version", "stage",
+    "candidates", "included_comp_ids", "valuation", "evidence_check", "created_at"
+  ],
+  "properties": {
+    "comp_set_id": { "type": "string" },
+    "property_id": { "type": "string" },
+    "deal_id": { "type": ["string", "null"] },
+    "market_id": { "type": "string" },
+    "policy_version": { "type": "string" },
+    "calculation_version": { "type": "string" },
+    "stage": { "enum": ["PRELIMINARY", "FINAL"] },
+    "valuation_basis": { "enum": ["ARV_RENOVATED", "AS_IS", "MARKET_RENT"] },
+
+    "search_parameters": {
+      "type": "object",
+      "properties": {
+        "center_latitude": { "type": ["number", "null"] },
+        "center_longitude": { "type": ["number", "null"] },
+        "radius_miles": { "type": ["number", "null"] },
+        "sale_window_months": { "type": ["integer", "null"] },
+        "submarket_boundary_id": { "type": ["string", "null"] },
+        "property_type": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "candidates": {
+      "type": "array",
+      "description": "Every candidate generated, included or not. An unshown candidate is a defect.",
+      "items": {
+        "type": "object",
+        "required": ["candidate_id", "source_record_ids", "included", "verification_state"],
+        "properties": {
+          "candidate_id": { "type": "string" },
+          "property_id": { "type": ["string", "null"] },
+          "source_record_ids": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+          "address_display": { "type": ["string", "null"] },
+          "sold_price": { "type": ["number", "null"] },
+          "sold_date": { "type": ["string", "null"] },
+          "property_type": { "type": ["string", "null"] },
+          "living_area_sqft": { "type": ["number", "null"] },
+          "lot_area_sqft": { "type": ["number", "null"] },
+          "bedrooms": { "type": ["number", "null"] },
+          "bathrooms": { "type": ["number", "null"] },
+          "year_built": { "type": ["integer", "null"] },
+          "distance_miles": { "type": ["number", "null"] },
+          "sale_age_months": { "type": ["number", "null"] },
+          "condition_profile": { "type": ["string", "null"] },
+          "renovation_grade": {
+            "description": "How finished the property was when it sold. ARV is a renovated value, so this decides whether the sale is evidence for the number being computed.",
+            "enum": ["RENOVATED_FULL", "UPDATED_PARTIAL", "ORIGINAL_DATED", "DISTRESSED_OR_TEARDOWN", "UNKNOWN", null]
+          },
+          "same_submarket": { "type": ["boolean", "null"] },
+          "within_strict_bands": {
+            "description": "Meets the strict radius, recency, size, and bed/bath bands. Null when the policy defines none.",
+            "type": ["boolean", "null"]
+          },
+          "strict_band_failures": { "type": "array", "items": { "type": "string" } },
+          "transaction_type": { "type": ["string", "null"] },
+          "arms_length": { "type": ["boolean", "null"] },
+          "concessions_known": { "type": ["boolean", "null"] },
+
+          "verification_state": { "enum": ["CANDIDATE_ONLY", "CORROBORATED", "CONTRADICTED"] },
+          "corroborating_source_ids": { "type": "array", "items": { "type": "string" } },
+
+          "similarity_score": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+          "adjustments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["kind", "amount_usd", "basis"],
+              "properties": {
+                "kind": { "enum": ["TIME", "SIZE", "LOT", "AGE", "BED_BATH", "CONDITION", "CONCESSION", "OTHER"] },
+                "amount_usd": { "type": "number" },
+                "percent_of_price": { "type": ["number", "null"] },
+                "basis": { "type": "string", "description": "The dated evidence supporting this adjustment." },
+                "evidence_pointer": { "type": ["string", "null"] }
+              },
+              "additionalProperties": false
+            }
+          },
+          "adjusted_price": { "type": ["number", "null"] },
+          "net_adjustment_percent": { "type": ["number", "null"] },
+          "gross_adjustment_percent": { "type": ["number", "null"] },
+
+          "included": { "type": "boolean" },
+          "exclusion_reason_code": { "type": ["string", "null"], "description": "Required when included is false." },
+          "exclusion_note": { "type": ["string", "null"] },
+          "exception_approval_id": { "type": ["string", "null"] },
+          "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+        },
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": { "properties": { "included": { "const": false } }, "required": ["included"] },
+            "then": { "required": ["exclusion_reason_code"] }
+          }
+        ]
+      }
+    },
+
+    "included_comp_ids": { "type": "array", "items": { "type": "string" } },
+
+    "valuation": {
+      "type": "object",
+      "required": ["low", "base", "high", "method"],
+      "properties": {
+        "low": { "type": ["number", "null"] },
+        "base": { "type": ["number", "null"] },
+        "high": { "type": ["number", "null"] },
+        "conservative_case": { "type": ["number", "null"], "description": "The value used for the offer ceiling." },
+        "method": { "type": "string", "description": "comp_policy.yaml:valuation_output.method." },
+        "base_method": { "type": "string", "description": "How the base was combined from the included comps. comp_policy.yaml:valuation_output.base_method; the engine refuses a value it does not implement." },
+        "price_per_sqft_low": { "type": ["number", "null"] },
+        "price_per_sqft_base": { "type": ["number", "null"] },
+        "price_per_sqft_high": { "type": ["number", "null"] },
+        "dispersion_cv": { "type": ["number", "null"] },
+        "rounded_to": { "type": ["integer", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "evidence_check": {
+      "type": "object",
+      "required": ["passed", "comp_count", "corroborated_count"],
+      "properties": {
+        "passed": { "type": "boolean" },
+        "comp_count": { "type": "integer", "minimum": 0 },
+        "corroborated_count": { "type": "integer", "minimum": 0 },
+        "within_strict_bands_count": { "type": "integer", "minimum": 0 },
+        "renovated_grade_count": { "type": "integer", "minimum": 0 },
+        "required_comp_count": { "type": "integer" },
+        "required_corroborated_count": { "type": "integer" },
+        "dispersion_within_limit": { "type": ["boolean", "null"] },
+        "failures": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+
+    "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+    "narrative": { "type": ["string", "null"], "description": "Model explanation. Explains selections; never creates or alters one." },
+    "reason_codes": { "type": "array", "items": { "type": "string" } },
+    "created_at": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false
+}

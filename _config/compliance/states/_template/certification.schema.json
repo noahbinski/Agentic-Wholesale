@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Market Certification",
+  "type": "object",
+  "required": [
+    "jurisdiction",
+    "business_model",
+    "asset_scope",
+    "approved_exits",
+    "approved_sources",
+    "approved_channels",
+    "counsel",
+    "effective_at",
+    "review_by",
+    "status",
+    "approval_hash"
+  ],
+  "properties": {
+    "jurisdiction": {
+      "type": "string"
+    },
+    "business_model": {
+      "type": "string"
+    },
+    "asset_scope": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "approved_exits": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "assignment",
+          "double_close",
+          "direct_purchase",
+          "decline_referral"
+        ]
+      }
+    },
+    "approved_sources": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "approved_channels": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "counsel": {
+      "type": "string"
+    },
+    "effective_at": {
+      "type": "string"
+    },
+    "review_by": {
+      "type": "string"
+    },
+    "blocking_issues": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "active",
+        "expired",
+        "suspended"
+      ]
+    },
+    "approval_hash": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

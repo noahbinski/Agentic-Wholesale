@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/repair_estimate.schema.json",
+  "title": "Repair Estimate",
+  "description": "Screening bands and component scopes are structurally separate. A screening band cannot support a binding offer.",
+  "type": "object",
+  "required": ["estimate_id", "property_id", "model_version", "estimate_kind", "condition_profile", "totals", "evidence", "created_at"],
+  "properties": {
+    "estimate_id": { "type": "string" },
+    "property_id": { "type": "string" },
+    "deal_id": { "type": ["string", "null"] },
+    "model_version": { "type": "string" },
+    "local_cost_index": { "type": ["number", "null"] },
+    "local_cost_index_approved": { "type": "boolean", "default": false },
+
+    "estimate_kind": {
+      "enum": ["SCREENING_BAND", "STRATEGY_SQFT_MULTIPLIER", "COMPONENT_SCOPE"],
+      "description": "SCREENING_BAND is triage only and backs no offer. STRATEGY_SQFT_MULTIPLIER backs an initial offer made under an inspection contingency. Only COMPONENT_SCOPE can back a binding one."
+    },
+    "binding_offer_eligible": { "type": "boolean" },
+    "initial_offer_eligible": {
+      "description": "May back an initial offer made under an inspection contingency. A weaker bar than binding: thin evidence blocks only the latter, a data defect blocks both.",
+      "type": "boolean"
+    },
+    "initial_offer_block_reasons": { "type": "array", "items": { "type": "string" } },
+    "required_inspection_contingency_days": { "type": ["integer", "null"], "minimum": 0 },
+    "binding_offer_block_reasons": { "type": "array", "items": { "type": "string" } },
+
+    "condition_profile": { "enum": ["COSMETIC", "MODERATE", "HEAVY", "GUT", "STRUCTURAL", "UNKNOWN"] },
+    "condition_profile_basis": { "type": ["string", "null"] },
+
+    "components": {
+      "type": "array",
+      "description": "Required when estimate_kind is COMPONENT_SCOPE.",
+      "items": {
+        "type": "object",
+        "required": ["component_id", "quantity", "unit", "low", "base", "high", "evidence_tier"],
+        "properties": {
+          "component_id": { "type": "string", "description": "Key from repair_model.yaml:components." },
+          "quantity": { "type": "number", "minimum": 0 },
+          "unit": { "type": "string" },
+          "unit_cost_low": { "type": ["number", "null"] },
+          "unit_cost_base": { "type": ["number", "null"] },
+          "unit_cost_high": { "type": ["number", "null"] },
+          "low": { "type": "number" },
+          "base": { "type": "number" },
+          "high": { "type": "number" },
+          "evidence_tier": { "enum": ["CONTRACTOR_WRITTEN_BID", "INSPECTION_REPORT", "INTERIOR_PHOTOS_RECENT", "EXTERIOR_PHOTOS_ONLY", "LISTING_REMARKS_ONLY", "NO_EVIDENCE"] },
+          "evidence_pointer": { "type": ["string", "null"] },
+          "note": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "condition_factors_applied": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["factor", "multiplier"],
+        "properties": {
+          "factor": { "type": "string" },
+          "multiplier": { "type": "number" },
+          "basis": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "markups": {
+      "type": "object",
+      "properties": {
+        "general_conditions_percent": { "type": ["number", "null"] },
+        "permits_percent": { "type": ["number", "null"] },
+        "overhead_profit_percent": { "type": ["number", "null"] },
+        "contingency_percent": { "type": ["number", "null"] },
+        "contingency_basis": { "type": ["string", "null"], "description": "The weighted evidence tier that set contingency." },
+        "order_applied": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+
+    "totals": {
+      "type": "object",
+      "required": ["low", "base", "high"],
+      "properties": {
+        "components_subtotal_base": { "type": ["number", "null"] },
+        "after_condition_factors_base": { "type": ["number", "null"] },
+        "after_markups_base": { "type": ["number", "null"] },
+        "low": { "type": "number", "minimum": 0 },
+        "base": { "type": "number", "minimum": 0 },
+        "high": { "type": "number", "minimum": 0 },
+        "per_sqft_base": { "type": ["number", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "evidence": {
+      "type": "object",
+      "required": ["overall_tier"],
+      "properties": {
+        "overall_tier": { "enum": ["CONTRACTOR_WRITTEN_BID", "INSPECTION_REPORT", "INTERIOR_PHOTOS_RECENT", "EXTERIOR_PHOTOS_ONLY", "LISTING_REMARKS_ONLY", "NO_EVIDENCE"] },
+        "interior_access": { "type": ["boolean", "null"] },
+        "photo_count": { "type": ["integer", "null"] },
+        "photos_as_of": { "type": ["string", "null"] },
+        "inspection_report_id": { "type": ["string", "null"] },
+        "contractor_bid_ids": { "type": "array", "items": { "type": "string" } },
+        "professional_opinion_required": { "type": "boolean" },
+        "professional_opinion_id": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "missing_information": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["item", "impact"],
+        "properties": {
+          "item": { "type": "string" },
+          "impact": { "enum": ["DECISIVE", "MATERIAL", "MINOR"] },
+          "estimated_range_narrowing_usd": { "type": ["number", "null"] }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+    "warnings": { "type": "array", "items": { "type": "string" } },
+    "reason_codes": { "type": "array", "items": { "type": "string" } },
+    "narrative": { "type": ["string", "null"] },
+    "created_at": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": { "properties": { "estimate_kind": { "const": "COMPONENT_SCOPE" } }, "required": ["estimate_kind"] },
+      "then": { "required": ["components"] }
+    },
+    {
+      "if": { "properties": { "estimate_kind": { "const": "SCREENING_BAND" } }, "required": ["estimate_kind"] },
+      "then": { "properties": { "binding_offer_eligible": { "const": false }, "initial_offer_eligible": { "const": false } } }
+    },
+    {
+      "if": { "properties": { "estimate_kind": { "const": "STRATEGY_SQFT_MULTIPLIER" } }, "required": ["estimate_kind"] },
+      "then": {
+        "properties": { "binding_offer_eligible": { "const": false } },
+        "required": ["required_inspection_contingency_days"]
+      }
+    }
+  ]
+}

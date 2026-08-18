@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/entity_resolution.schema.json",
+  "title": "Entity Resolution Report",
+  "description": "Stage 02. Records every merge decision and every deferral. No irreversible merge below threshold.",
+  "type": "object",
+  "required": ["report_id", "market_id", "resolution_version", "thresholds", "clusters", "created_at"],
+  "properties": {
+    "report_id": { "type": "string" },
+    "market_id": { "type": "string" },
+    "resolution_version": { "type": "string" },
+    "input_source_record_count": { "type": "integer", "minimum": 0 },
+    "output_property_count": { "type": "integer", "minimum": 0 },
+
+    "thresholds": {
+      "type": "object",
+      "required": ["auto_merge_min_score", "review_min_score"],
+      "properties": {
+        "auto_merge_min_score": { "type": "number", "minimum": 0, "maximum": 1 },
+        "review_min_score": { "type": "number", "minimum": 0, "maximum": 1 },
+        "block_below_score": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "additionalProperties": false
+    },
+
+    "clusters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["cluster_id", "decision", "member_source_record_ids", "match_score", "match_basis"],
+        "properties": {
+          "cluster_id": { "type": "string" },
+          "property_id": { "type": ["string", "null"] },
+          "decision": {
+            "enum": ["AUTO_MERGED", "MERGED_AFTER_REVIEW", "HELD_FOR_REVIEW", "SPLIT", "NOT_MERGED"]
+          },
+          "member_source_record_ids": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+          "match_score": { "type": "number", "minimum": 0, "maximum": 1 },
+          "match_basis": {
+            "type": "array",
+            "items": { "enum": ["EXACT_APN", "NORMALIZED_APN", "EXACT_NORMALIZED_ADDRESS", "ADDRESS_PLUS_UNIT", "SOURCE_LISTING_ID", "GEO_PROXIMITY_PLUS_ATTRIBUTES", "PROBABILISTIC"] }
+          },
+          "blocking_key": { "type": ["string", "null"] },
+          "feature_scores": {
+            "type": "object",
+            "additionalProperties": { "type": "number" }
+          },
+          "conflicts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["field", "values"],
+              "properties": {
+                "field": { "type": "string" },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "source_record_id": { "type": "string" },
+                      "value": {}
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "material": { "type": "boolean", "description": "Materially affects valuation or contracting." }
+              },
+              "additionalProperties": false
+            }
+          },
+          "flags": { "type": "array", "items": { "type": "string" } },
+          "reason_codes": { "type": "array", "items": { "type": "string" } },
+          "reviewed_by": { "type": ["string", "null"] },
+          "reviewed_at": { "type": ["string", "null"], "format": "date-time" },
+          "reversible": { "type": "boolean", "description": "Merges below auto_merge threshold must remain reversible." }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "held_for_review_count": { "type": "integer", "minimum": 0 },
+    "material_conflict_count": { "type": "integer", "minimum": 0 },
+    "created_at": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false
+}

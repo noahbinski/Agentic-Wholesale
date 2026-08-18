@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Stage Result",
+  "type": "object",
+  "required": [
+    "stage",
+    "run_id",
+    "status",
+    "input_artifact_ids",
+    "output_artifact_ids",
+    "policy_versions",
+    "provenance_complete",
+    "created_at"
+  ],
+  "properties": {
+    "stage": {
+      "type": "string"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "completed",
+        "needs_human",
+        "blocked",
+        "failed"
+      ]
+    },
+    "input_artifact_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "output_artifact_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "policy_versions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "provenance_complete": {
+      "type": "boolean"
+    },
+    "stop_reason_codes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "human_gate": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "created_at": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

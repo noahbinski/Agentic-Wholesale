@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/deal_score.schema.json",
+  "title": "Deal Score",
+  "description": "Stage 06. Hard gates first. Every feature value comes from a deterministic source. Not a probability.",
+  "type": "object",
+  "required": ["score_id", "property_id", "market_id", "model_version", "gates", "created_at"],
+  "properties": {
+    "score_id": { "type": "string" },
+    "property_id": { "type": "string" },
+    "deal_id": { "type": ["string", "null"] },
+    "market_id": { "type": "string" },
+    "model_version": { "type": "string" },
+    "calibrated": { "type": "boolean", "default": false },
+    "is_probability": {
+      "const": false,
+      "description": "A rules-based score is never presented as a probability of closing."
+    },
+
+    "gates": {
+      "type": "object",
+      "required": ["passed", "results"],
+      "properties": {
+        "passed": { "type": "boolean" },
+        "first_failure_id": { "type": ["string", "null"] },
+        "results": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["gate_id", "passed"],
+            "properties": {
+              "gate_id": { "type": "string" },
+              "passed": { "type": "boolean" },
+              "reason_code": { "type": ["string", "null"] },
+              "detail": { "type": ["string", "null"] },
+              "evaluated": { "type": "boolean", "default": true, "description": "False for gates after the first failure." }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+
+    "features": {
+      "type": "array",
+      "description": "Present only when every gate passed.",
+      "items": {
+        "type": "object",
+        "required": ["feature_id", "raw_value", "normalized_value", "weight", "weighted_contribution", "source"],
+        "properties": {
+          "feature_id": { "type": "string" },
+          "raw_value": { "type": ["number", "string", "boolean", "null"] },
+          "normalized_value": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+          "weight": { "type": "number" },
+          "weighted_contribution": { "type": "number" },
+          "direction": { "enum": ["HIGHER_IS_BETTER", "LOWER_IS_BETTER"] },
+          "source": { "type": "string", "description": "Deterministic source path. LLM-generated values are prohibited." },
+          "missing": { "type": "boolean", "default": false },
+          "missing_policy_applied": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "score": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+    "band": { "enum": ["PRIORITY", "STANDARD", "WATCH", "LOW", null] },
+    "queue_action": { "type": ["string", "null"] },
+    "missing_feature_count": { "type": "integer", "minimum": 0 },
+
+    "explanation": {
+      "type": ["object", "null"],
+      "description": "Model narrative. Explains the score; never supplies a value to it.",
+      "properties": {
+        "drivers": { "type": "array", "items": { "type": "string" } },
+        "counterarguments": { "type": "array", "items": { "type": "string" } },
+        "false_positive_risks": { "type": "array", "items": { "type": "string" } },
+        "alternative_exits_considered": { "type": "array", "items": { "type": "string" } },
+        "model_version": { "type": ["string", "null"] },
+        "prompt_version": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "prohibited_feature_scan": {
+      "type": "object",
+      "required": ["passed"],
+      "properties": {
+        "passed": { "type": "boolean" },
+        "policy_version": { "type": "string" },
+        "violations": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+
+    "reason_codes": { "type": "array", "items": { "type": "string" } },
+    "created_at": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false
+}

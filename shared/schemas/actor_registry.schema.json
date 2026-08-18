@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Approved Apify Actor Registry Entry",
+  "type": "object",
+  "required": [
+    "actor_id",
+    "status",
+    "canonical_name",
+    "risk_tier",
+    "approved_purposes",
+    "production_mode",
+    "schema_snapshot",
+    "adapter",
+    "cost_policy",
+    "review_by"
+  ],
+  "properties": {
+    "actor_id": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "UNRESOLVED",
+        "DISCOVERED",
+        "BAKEOFF",
+        "APPROVED",
+        "SUSPENDED",
+        "QUARANTINED",
+        "RETIRED"
+      ]
+    },
+    "canonical_name": {
+      "type": "string"
+    },
+    "risk_tier": {
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ]
+    },
+    "approved_purposes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "production_mode": {
+      "enum": [
+        "API_TASK_ASYNC",
+        "API_ACTOR_ASYNC",
+        "DISABLED"
+      ]
+    },
+    "schema_snapshot": {
+      "type": "string"
+    },
+    "adapter": {
+      "type": "string"
+    },
+    "cost_policy": {
+      "type": "object"
+    },
+    "review_by": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "additionalProperties": true
+}

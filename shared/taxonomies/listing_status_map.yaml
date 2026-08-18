@@ -1,0 +1,89 @@
+# Canonical listing-status vocabulary and per-source mapping.
+# Source-specific status, price, timestamp, and URL are ALWAYS preserved alongside
+# the canonical value. Entity resolution never erases source-specific status.
+version: "1.0"
+
+canonical_statuses:
+  ACTIVE:              { on_market: true,  under_contract: false, closed: false }
+  ACTIVE_UNDER_CONTRACT: { on_market: true, under_contract: true, closed: false, description: "Accepting backups" }
+  PENDING:             { on_market: false, under_contract: true,  closed: false }
+  CONTINGENT:          { on_market: true,  under_contract: true,  closed: false }
+  SOLD:                { on_market: false, under_contract: false, closed: true }
+  WITHDRAWN:           { on_market: false, under_contract: false, closed: false }
+  EXPIRED:             { on_market: false, under_contract: false, closed: false }
+  CANCELED:            { on_market: false, under_contract: false, closed: false }
+  COMING_SOON:         { on_market: false, under_contract: false, closed: false }
+  OFF_MARKET:          { on_market: false, under_contract: false, closed: false, description: "No active listing; not a sale event" }
+  FORECLOSURE_PROCESS: { on_market: false, under_contract: false, closed: false, description: "Portal foreclosure/auction label. Never a sale fact." }
+  UNKNOWN:             { on_market: null,  under_contract: null,  closed: null }
+
+source_mappings:
+  redfin:
+    "active": ACTIVE
+    "for sale": ACTIVE
+    "coming soon": COMING_SOON
+    "pending": PENDING
+    "contingent": CONTINGENT
+    "active - under contract": ACTIVE_UNDER_CONTRACT
+    "sold": SOLD
+    "off market": OFF_MARKET
+    "delisted": WITHDRAWN
+    "foreclosure": FORECLOSURE_PROCESS
+  zillow:
+    "for_sale": ACTIVE
+    "forsale": ACTIVE
+    "coming_soon": COMING_SOON
+    "pending": PENDING
+    "contingent": CONTINGENT
+    "recently_sold": SOLD
+    "sold": SOLD
+    "off_market": OFF_MARKET
+    "other": UNKNOWN
+    "foreclosed": FORECLOSURE_PROCESS
+    "pre_foreclosure": FORECLOSURE_PROCESS
+    "auction": FORECLOSURE_PROCESS
+  homes:
+    "for sale": ACTIVE
+    "active": ACTIVE
+    "under contract": PENDING
+    "pending": PENDING
+    "sold": SOLD
+    "off market": OFF_MARKET
+
+precedence:
+  # Used ONLY to choose a display value. It never deletes a source-specific record.
+  freshest_timestamp_wins: true
+  tie_break_order: ["TIER_A_LICENSED", "TIER_B_PUBLIC_RECORD", "TIER_C_PORTAL"]
+  portal_disagreement_action: "EMIT_SOURCE_STATUS_CONFLICT_SIGNAL"
+  conflict_does_not_block_screening: true
+  conflict_blocks: ["BINDING_OFFER", "COMP_INCLUSION_AS_SOLD"]
+
+sold_status_rules:
+  # The single most consequential rule in this file.
+  portal_sold_is_candidate_only: true
+  canonical_field: "sold_status_evidence_tier"
+  promotion_requires: "_config/underwriting/comp_policy.yaml:corroboration"
+  never_infer_sale_from:
+    - "Status changing from PENDING to OFF_MARKET"
+    - "A listing disappearing from a source"
+    - "A price field labelled 'last sold price' without a corroborated date"
+    - "FORECLOSURE_PROCESS labels of any kind"
+  sale_date_and_price_require_corroboration: true
+
+transition_rules:
+  # Observed transitions become listing_events, which feed Stage 04 signals.
+  emit_event_on_any_status_change: true
+  notable_transitions:
+    - { from: "PENDING",  to: "ACTIVE",  signal: "BACK_ON_MARKET_COUNT" }
+    - { from: "CONTINGENT", to: "ACTIVE", signal: "BACK_ON_MARKET_COUNT" }
+    - { from: "ACTIVE",   to: "WITHDRAWN", signal: "WITHDRAWN_OR_EXPIRED_HISTORY" }
+    - { from: "ACTIVE",   to: "EXPIRED",   signal: "WITHDRAWN_OR_EXPIRED_HISTORY" }
+    - { from: "WITHDRAWN", to: "ACTIVE",   signal: "RELISTED" }
+    - { from: "EXPIRED",   to: "ACTIVE",   signal: "RELISTED" }
+  relist_resets_source_dom_but_not_cumulative_dom: true
+
+rules:
+  unmapped_source_value_action: "SET_UNKNOWN_WITH_REASON_AND_PRESERVE_RAW"
+  guessing_prohibited: true
+  preserve_per_source: ["source_status", "source_price", "source_timestamp", "source_url", "source_listing_id"]
+  canonical_status_is_a_view_not_a_replacement: true

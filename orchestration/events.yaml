@@ -1,0 +1,1188 @@
+# Canonical event registry.
+#
+# Every event the system may emit is declared here with its emitter, trigger,
+# payload contract, consumers, and audit class. `event_catalog.md` explains the
+# conventions; it does not restate this list.
+#
+# Envelope: shared/schemas/event_envelope.schema.json. Every event uses it.
+# Names here are the only legal values of `event_type`.
+#
+# Field meanings
+#   emitted_by       A stage directory name, or SYSTEM / WEBHOOK / SCHEDULER / OPERATOR.
+#   producer_kinds   Legal `producer.kind` values for this event. A human-gated
+#                    event may not be emitted by a service.
+#   external_action  True when the event records a real-world effect: money spent,
+#                    a third party contacted, a document sent. Forces an
+#                    idempotency key through the envelope schema.
+#   approval_required True when the envelope must carry an `approval_id` bound to
+#                    an unexpired approval matching the artifact hash.
+#   deal_transition  The state change this event records, from
+#                    shared/taxonomies/deal_state_machine.md. Null for events that
+#                    do not move a deal.
+#   audit            MANDATORY events may never be sampled, dropped, or summarized.
+#   pii_classes      Drives retention of the event record itself. Empty means the
+#                    payload carries none and the record is retained on the
+#                    operational schedule.
+version: "1.0"
+envelope_schema: "shared/schemas/event_envelope.schema.json"
+
+conventions:
+  naming: "PascalCase, past tense. An event records something that already happened."
+  ordering_guarantee: "Per correlation_id only. Nothing may depend on cross-correlation ordering."
+  delivery: "At-least-once. Every consumer must be idempotent on event_id."
+  payload_rule: "No secrets, no wire details, no raw contact endpoints, no full document bodies."
+  large_payload_rule: "Bodies above the inline limit move to object storage and are referenced by payload_uri plus payload_sha256."
+  replay_rule: "Replaying the ledger must reproduce deal state exactly. An event whose absence changes the outcome is MANDATORY."
+
+reserved_emitters:
+  SYSTEM: "The deterministic engine or a platform service, with no stage context."
+  WEBHOOK: "An inbound provider callback, verified before it is trusted."
+  SCHEDULER: "A timer or cron in the durable workflow engine."
+  OPERATOR: "A human acting through an application surface."
+
+# ---------------------------------------------------------------------------
+# MARKET — activation and the policy pack that authorizes everything downstream
+# ---------------------------------------------------------------------------
+events:
+  - name: MarketResearchProposed
+    family: MARKET
+    emitted_by: "00_market_activation"
+    producer_kinds: [AGENT, HUMAN]
+    trigger: "A deep-research proposal is saved for review."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [proposal_sha256, candidate_market_count, evidence_dated_through]
+    consumers: [OPERATOR_UI]
+    audit: STANDARD
+    pii_classes: []
+    note: "A proposal is not an activation, however confident the report reads."
+
+  - name: MarketConfigurationValidated
+    family: MARKET
+    emitted_by: "00_market_activation"
+    producer_kinds: [SERVICE]
+    trigger: "target_market.yaml parses, validates, and every referenced policy file resolves."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [market_id, configuration_sha256, validation_findings]
+    consumers: [OPERATOR_UI, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: MarketActivationApproved
+    family: MARKET
+    emitted_by: "00_market_activation"
+    producer_kinds: [HUMAN]
+    trigger: "Principal and compliance owner, as separate identities, approve an exact configuration hash."
+    external_action: false
+    approval_required: true
+    deal_transition: null
+    payload_required: [market_id, configuration_sha256, certification_sha256, approvers, effective_at, review_by]
+    consumers: [SYSTEM, "01_source_ingestion", AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+    note: "Separation of duties is enforced by a database constraint, not by this event."
+
+  - name: MarketActivationSuspended
+    family: MARKET
+    emitted_by: SYSTEM
+    producer_kinds: [SERVICE, SCHEDULER, HUMAN]
+    trigger: "A policy pack expired, a certification lapsed, a title or buyer assumption failed, or a human suspended the market."
+    external_action: false
+    approval_required: false
+    deal_transition:
+      to: "MARKET_SUSPENDED"
+      from: ["ANY"]
+    payload_required: [market_id, reason_codes, suspended_at, prior_state_preserved]
+    consumers: [SYSTEM, OPERATOR_UI, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+    note: "Freezes deals in place. The prior state is preserved and restored on release."
+
+  - name: MarketActivationResumed
+    family: MARKET
+    emitted_by: "00_market_activation"
+    producer_kinds: [HUMAN]
+    trigger: "Every suspension cause is resolved and a human returns the market to active."
+    external_action: false
+    approval_required: true
+    deal_transition: null
+    payload_required: [market_id, configuration_sha256, resolved_reason_codes, approvers]
+    consumers: [SYSTEM, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: PolicyPackExpired
+    family: MARKET
+    emitted_by: SCHEDULER
+    producer_kinds: [SCHEDULER]
+    trigger: "A review_by date passed, or a required review date is absent."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [market_id, pack_path, review_by, days_overdue]
+    consumers: [SYSTEM, OPERATOR_UI, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+    note: "A blank review date fires this event. Absence is never permission."
+
+  - name: ConfigurationHashMismatchDetected
+    family: MARKET
+    emitted_by: SYSTEM
+    producer_kinds: [SERVICE]
+    trigger: "A running stage found the live configuration hash differs from the activated one."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [market_id, expected_sha256, observed_sha256, stage]
+    consumers: [SYSTEM, OPERATOR_UI, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+
+# ---------------------------------------------------------------------------
+# SOURCE — Actor governance, run lifecycle, and promotion
+# ---------------------------------------------------------------------------
+  - name: SourceRiskAccepted
+    family: SOURCE
+    emitted_by: "00_market_activation"
+    producer_kinds: [HUMAN]
+    trigger: "A named human accepts a source's risk tier, purpose, field policy, and retention rule."
+    external_action: false
+    approval_required: true
+    deal_transition: null
+    payload_required: [source_id, risk_tier, approved_purposes, approver, review_by]
+    consumers: [SYSTEM, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+    note: "Tier D can never reach this event; the database rejects an active Tier D source."
+
+  - name: SourceTermsReviewExpired
+    family: SOURCE
+    emitted_by: SCHEDULER
+    producer_kinds: [SCHEDULER]
+    trigger: "A source's terms review date passed or was never set."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [source_id, review_by, days_overdue]
+    consumers: [SYSTEM, "01_source_ingestion", AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: ActorDiscovered
+    family: SOURCE
+    emitted_by: "00_market_activation"
+    producer_kinds: [AGENT, HUMAN]
+    trigger: "Scoped MCP discovery resolved an Actor's identity, owner, build, and input schema."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [actor_id, canonical_name, owner, build, discovered_at]
+    consumers: [OPERATOR_UI, AUDIT]
+    audit: STANDARD
+    pii_classes: []
+    note: "Identity is never inferred from an ID, list position, or output resemblance."
+
+  - name: ActorBakeoffCompleted
+    family: SOURCE
+    emitted_by: "00_market_activation"
+    producer_kinds: [SERVICE]
+    trigger: "Capped comparison runs finished across candidate Actors for one purpose."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [purpose, actor_ids, coverage_metrics, cost_per_item, total_charge_usd]
+    consumers: [OPERATOR_UI, AUDIT]
+    audit: STANDARD
+    pii_classes: []
+
+  - name: ActorSchemaSnapshotApproved
+    family: SOURCE
+    emitted_by: "00_market_activation"
+    producer_kinds: [HUMAN]
+    trigger: "A human approved the output schema fingerprint that the contract tests will enforce."
+    external_action: false
+    approval_required: true
+    deal_transition: null
+    payload_required: [actor_id, schema_fingerprint, adapter_version, approver]
+    consumers: [SYSTEM, "01_source_ingestion", AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: ActorPromoted
+    family: SOURCE
+    emitted_by: "00_market_activation"
+    producer_kinds: [HUMAN]
+    trigger: "An Actor moved to production-enabled for a named market, purpose, and cost ceiling."
+    external_action: false
+    approval_required: true
+    deal_transition: null
+    payload_required: [actor_id, market_id, purposes, risk_tier, cost_ceilings, approver]
+    consumers: [SYSTEM, "01_source_ingestion", AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: ActorQuarantined
+    family: SOURCE
+    emitted_by: SYSTEM
+    producer_kinds: [SERVICE]
+    trigger: "Schema drift, a quality failure, or a rights concern took an Actor out of service."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [actor_id, reason_codes, detected_at, affected_run_ids]
+    consumers: [SYSTEM, OPERATOR_UI, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: ActorRetired
+    family: SOURCE
+    emitted_by: "00_market_activation"
+    producer_kinds: [HUMAN]
+    trigger: "An Actor is permanently withdrawn from use."
+    external_action: false
+    approval_required: true
+    deal_transition: null
+    payload_required: [actor_id, reason, retired_at, replacement_source_id]
+    consumers: [SYSTEM, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: SourceRunRequested
+    family: SOURCE
+    emitted_by: "01_source_ingestion"
+    producer_kinds: [WORKFLOW, SERVICE]
+    trigger: "A sweep is scheduled and about to be checked against the source gate."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [source_id, purpose, market_id, requested_caps, idempotency_key]
+    consumers: [SYSTEM, AUDIT]
+    audit: STANDARD
+    pii_classes: []
+
+  - name: SourceRunDenied
+    family: SOURCE
+    emitted_by: "01_source_ingestion"
+    producer_kinds: [SERVICE]
+    trigger: "The source gate refused the run before any external call was made."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [source_id, purpose, reason_codes, denied_at]
+    consumers: [OPERATOR_UI, AUDIT, METRICS]
+    audit: MANDATORY
+    pii_classes: []
+    note: "A denial is a successful outcome. It is recorded as fully as a run."
+
+  - name: ApifyRunStarted
+    family: SOURCE
+    emitted_by: "01_source_ingestion"
+    producer_kinds: [SERVICE]
+    trigger: "An approved Actor or Task run was started against the provider."
+    external_action: true
+    approval_required: false
+    deal_transition: null
+    payload_required: [actor_id, task_id, run_id, build, input_sha256, caps, idempotency_key]
+    consumers: [SYSTEM, AUDIT, METRICS]
+    audit: MANDATORY
+    pii_classes: []
+    note: "Spends money. The idempotency key includes the input hash so a retry cannot double-charge."
+
+  - name: ApifyRunStatusObserved
+    family: SOURCE
+    emitted_by: "01_source_ingestion"
+    producer_kinds: [SERVICE, WEBHOOK, SCHEDULER]
+    trigger: "A poll or webhook reported a non-terminal run status."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [run_id, status, observed_at]
+    consumers: [SYSTEM]
+    audit: STANDARD
+    pii_classes: []
+
+  - name: ApifyRunSucceededPendingSnapshot
+    family: SOURCE
+    emitted_by: "01_source_ingestion"
+    producer_kinds: [SERVICE, WEBHOOK]
+    trigger: "The provider reported success and the dataset has not yet been captured."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [run_id, dataset_id, reported_item_count]
+    consumers: [SYSTEM]
+    audit: MANDATORY
+    pii_classes: []
+    note: "A provider success status is not data. Nothing downstream may read this run yet."
+
+  - name: ApifyRunFailed
+    family: SOURCE
+    emitted_by: "01_source_ingestion"
+    producer_kinds: [SERVICE, WEBHOOK]
+    trigger: "The run reached FAILED, ABORTED, or TIMED-OUT."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [run_id, status, charged_usd, log_reference]
+    consumers: [SYSTEM, OPERATOR_UI, AUDIT, METRICS]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: ApifyDatasetSnapshotted
+    family: SOURCE
+    emitted_by: "01_source_ingestion"
+    producer_kinds: [SERVICE]
+    trigger: "The full dataset was paginated and written to immutable object storage."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [run_id, dataset_id, object_uri, item_count, snapshot_sha256]
+    consumers: [SYSTEM, "02_normalize_and_resolve", AUDIT]
+    audit: MANDATORY
+    pii_classes: [PUBLIC_PROPERTY]
+
+  - name: ApifyDatasetHashVerified
+    family: SOURCE
+    emitted_by: "01_source_ingestion"
+    producer_kinds: [SERVICE]
+    trigger: "The stored object's hash was re-read and matched the recorded snapshot hash."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [run_id, object_uri, expected_sha256, observed_sha256, verified]
+    consumers: [SYSTEM, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: ActorSchemaDriftDetected
+    family: SOURCE
+    emitted_by: "01_source_ingestion"
+    producer_kinds: [SERVICE]
+    trigger: "Contract tests found the output no longer matches the approved schema fingerprint."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [run_id, actor_id, expected_fingerprint, observed_fingerprint, differences, reason_codes]
+    consumers: [SYSTEM, OPERATOR_UI, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+    note: "Quarantines the whole batch. There is no partial promotion of a drifted run."
+
+  - name: SourceRunQuarantined
+    family: SOURCE
+    emitted_by: "01_source_ingestion"
+    producer_kinds: [SERVICE]
+    trigger: "A run failed contract, quality, rights, or geography checks."
+    external_action: false
+    approval_required: false
+    deal_transition:
+      to: "QUARANTINED"
+      from: ["SOURCED", "NORMALIZED", "ENRICHED", "SCREENED"]
+    payload_required: [run_id, reason_codes, item_count, affected_property_ids]
+    consumers: [SYSTEM, OPERATOR_UI, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: SourceRunPromoted
+    family: SOURCE
+    emitted_by: "01_source_ingestion"
+    producer_kinds: [SERVICE]
+    trigger: "Snapshot, hash, contract test, field filter, and quality test all passed."
+    external_action: false
+    approval_required: false
+    deal_transition:
+      to: "SOURCED"
+      from: ["NEW"]
+    payload_required: [run_id, promoted_item_count, dropped_item_count, adapter_version, schema_fingerprint]
+    consumers: ["02_normalize_and_resolve", AUDIT, METRICS]
+    audit: MANDATORY
+    pii_classes: [PUBLIC_PROPERTY]
+
+  - name: SourceQuarantineReleased
+    family: SOURCE
+    emitted_by: "01_source_ingestion"
+    producer_kinds: [HUMAN]
+    trigger: "The source owner re-validated the batch and released it."
+    external_action: false
+    approval_required: true
+    deal_transition:
+      to: "SCREENED"
+      from: ["QUARANTINED"]
+    payload_required: [run_id, approver, revalidation_evidence, released_at]
+    consumers: [SYSTEM, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: SourceFallbackActivated
+    family: SOURCE
+    emitted_by: "01_source_ingestion"
+    producer_kinds: [SERVICE]
+    trigger: "A registered fallback source-purpose pair took over from a failed primary."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [primary_source_id, fallback_source_id, purpose, reason_codes]
+    consumers: [SYSTEM, OPERATOR_UI, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+    note: "Fallbacks are named pairs in the registry, never an arbitrary substitute scraper."
+
+  - name: SourceBudgetThresholdReached
+    family: SOURCE
+    emitted_by: SYSTEM
+    producer_kinds: [SERVICE]
+    trigger: "A run, daily, monthly, item, or total-charge ceiling was reached."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [scope, ceiling_kind, limit, observed, market_id]
+    consumers: [SYSTEM, OPERATOR_UI, AUDIT, METRICS]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: SourceRecordCreated
+    family: SOURCE
+    emitted_by: "01_source_ingestion"
+    producer_kinds: [SERVICE]
+    trigger: "A promoted item became a source-scoped record with provenance."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [source_record_id, source_id, run_id, raw_object_uri, field_paths]
+    consumers: ["02_normalize_and_resolve", AUDIT]
+    audit: STANDARD
+    pii_classes: [PUBLIC_PROPERTY]
+
+  - name: SourceAssertionConflictDetected
+    family: SOURCE
+    emitted_by: "02_normalize_and_resolve"
+    producer_kinds: [SERVICE]
+    trigger: "Two sources disagree on price, status, timestamp, or identity for one property."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [property_id, field, source_values, reason_codes]
+    consumers: [OPERATOR_UI, AUDIT]
+    audit: MANDATORY
+    pii_classes: [PUBLIC_PROPERTY]
+    note: "Conflicts are preserved per source. They are never silently merged."
+
+  - name: EnrichmentProviderQueried
+    family: SOURCE
+    emitted_by: "03_property_owner_enrichment"
+    producer_kinds: [SERVICE]
+    trigger: "A spend-capped, field-allowlisted enrichment call was made."
+    external_action: true
+    approval_required: false
+    deal_transition: null
+    payload_required: [provider_id, purpose, requested_fields, cost_usd, idempotency_key]
+    consumers: [AUDIT, METRICS]
+    audit: MANDATORY
+    pii_classes: [PUBLIC_RECORD_PERSON]
+
+# ---------------------------------------------------------------------------
+# PROPERTY AND DEAL — identity, scoring, and the state machine
+# ---------------------------------------------------------------------------
+  - name: PropertyEntityResolved
+    family: PROPERTY
+    emitted_by: "02_normalize_and_resolve"
+    producer_kinds: [SERVICE]
+    trigger: "Source records merged into one canonical property above the confidence threshold."
+    external_action: false
+    approval_required: false
+    deal_transition:
+      to: "NORMALIZED"
+      from: ["SOURCED"]
+    payload_required: [property_id, merged_source_record_ids, confidence, method]
+    consumers: ["03_property_owner_enrichment", AUDIT]
+    audit: MANDATORY
+    pii_classes: [PUBLIC_PROPERTY]
+
+  - name: PropertyEnriched
+    family: PROPERTY
+    emitted_by: "03_property_owner_enrichment"
+    producer_kinds: [SERVICE]
+    trigger: "Ownership, characteristics, and contact candidates were attached with provenance."
+    external_action: false
+    approval_required: false
+    deal_transition:
+      to: "ENRICHED"
+      from: ["NORMALIZED"]
+    payload_required: [property_id, added_field_paths, provenance_ids]
+    consumers: ["04_signal_extraction", AUDIT]
+    audit: MANDATORY
+    pii_classes: [PUBLIC_RECORD_PERSON, CONTACT_PII]
+
+  - name: SignalAssessmentProduced
+    family: PROPERTY
+    emitted_by: "04_signal_extraction"
+    producer_kinds: [SERVICE]
+    trigger: "Signals were extracted under the taxonomy, with prohibited features excluded."
+    external_action: false
+    approval_required: false
+    deal_transition:
+      to: "SCREENED"
+      from: ["ENRICHED"]
+    payload_required: [property_id, signals, taxonomy_version, excluded_prohibited_features]
+    consumers: ["05_preliminary_underwriting", AUDIT]
+    audit: MANDATORY
+    pii_classes: [PUBLIC_PROPERTY]
+
+  - name: PreliminaryUnderwritingCompleted
+    family: DEAL
+    emitted_by: "05_preliminary_underwriting"
+    producer_kinds: [SERVICE]
+    trigger: "Comps, repair band, and exit analysis produced ranged economics or a stop."
+    external_action: false
+    approval_required: false
+    deal_transition:
+      to: "UNDERWRITTEN_PRELIM"
+      from: ["SCREENED"]
+    payload_required: [deal_id, property_id, comp_set_id, repair_estimate_id, analysis_id, calculation_version]
+    consumers: ["06_deal_liquidity_scoring", AUDIT]
+    audit: MANDATORY
+    pii_classes: [PUBLIC_PROPERTY]
+
+  - name: OpportunityScored
+    family: DEAL
+    emitted_by: "06_deal_liquidity_scoring"
+    producer_kinds: [SERVICE]
+    trigger: "Hard gates passed and the weighted score was computed."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [deal_id, score, gate_results, buy_box_cell, model_version]
+    consumers: [OPERATOR_UI, "07_contact_eligibility_compliance", METRICS]
+    audit: STANDARD
+    pii_classes: []
+    note: "A gate failure produces no score at all, not a low one."
+
+  - name: BuyerLiquidityAssessed
+    family: DEAL
+    emitted_by: "06_deal_liquidity_scoring"
+    producer_kinds: [SERVICE]
+    trigger: "Buyer depth was measured for the deal's buy-box cell."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [deal_id, buy_box_cell, verified_buyer_count, liquidity_state, model_version]
+    consumers: [OPERATOR_UI, "15_buyer_matching", METRICS]
+    audit: STANDARD
+    pii_classes: []
+    note: "Measured per cell. A liquid market with a dry cell is a dry cell."
+
+  - name: DealStateTransitioned
+    family: DEAL
+    emitted_by: SYSTEM
+    producer_kinds: [SERVICE]
+    trigger: "Any deal state change, including every transition another event also records."
+    external_action: false
+    approval_required: false
+    deal_transition:
+      to: "ANY"
+      from: ["ANY"]
+    payload_required: [deal_id, from_state, to_state, trigger, stage, artifact_sha256, reason_codes]
+    consumers: [AUDIT, OPERATOR_UI, METRICS]
+    audit: MANDATORY
+    pii_classes: []
+    note: "The replayable spine. Deal state must be reconstructable from these alone."
+
+  - name: DealRejected
+    family: DEAL
+    emitted_by: SYSTEM
+    producer_kinds: [SERVICE, HUMAN]
+    trigger: "A hard gate or economic floor failed."
+    external_action: false
+    approval_required: false
+    deal_transition:
+      to: "REJECTED"
+      from: ["ANY_THROUGH_CONTRACTED"]
+    payload_required: [deal_id, reason_codes, stage, evidence_references]
+    consumers: [AUDIT, METRICS]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: ComplianceHoldApplied
+    family: DEAL
+    emitted_by: SYSTEM
+    producer_kinds: [SERVICE, HUMAN]
+    trigger: "A policy, source-rights, or eligibility failure froze the deal."
+    external_action: false
+    approval_required: false
+    deal_transition:
+      to: "COMPLIANCE_HOLD"
+      from: ["ANY"]
+    payload_required: [deal_id, reason_codes, prior_state, applied_at]
+    consumers: [SYSTEM, OPERATOR_UI, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: ComplianceHoldReleased
+    family: DEAL
+    emitted_by: SYSTEM
+    producer_kinds: [HUMAN]
+    trigger: "Every hold cause was resolved and a human released the deal to its prior state."
+    external_action: false
+    approval_required: true
+    deal_transition:
+      to: "PRIOR_STATE"
+      from: ["COMPLIANCE_HOLD"]
+    payload_required: [deal_id, resolved_reason_codes, restored_state, approver]
+    consumers: [SYSTEM, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: LegalReviewEscalated
+    family: DEAL
+    emitted_by: SYSTEM
+    producer_kinds: [SERVICE, HUMAN]
+    trigger: "A question requires counsel before the deal may proceed."
+    external_action: false
+    approval_required: false
+    deal_transition:
+      to: "LEGAL_REVIEW"
+      from: ["ANY"]
+    payload_required: [deal_id, question, reason_codes, prior_state]
+    consumers: [OPERATOR_UI, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+
+# ---------------------------------------------------------------------------
+# COMPLIANCE AND OUTREACH — consumer contact, the most constrained surface
+# ---------------------------------------------------------------------------
+  - name: ContactEligibilityDecided
+    family: COMPLIANCE
+    emitted_by: "07_contact_eligibility_compliance"
+    producer_kinds: [SERVICE]
+    trigger: "A per-channel eligibility decision was issued with an expiry."
+    external_action: false
+    approval_required: false
+    deal_transition:
+      to: "CONTACT_ELIGIBLE"
+      from: ["UNDERWRITTEN_PRELIM"]
+    payload_required: [deal_id, channel, decision, reason_codes, expires_at, policy_versions]
+    consumers: ["08_outreach_planning", AUDIT]
+    audit: MANDATORY
+    pii_classes: [CONTACT_PII]
+    note: "An unknown DNC status is a block, never a pass. The decision expires."
+
+  - name: ContactEligibilityExpired
+    family: COMPLIANCE
+    emitted_by: SCHEDULER
+    producer_kinds: [SCHEDULER]
+    trigger: "An eligibility decision passed its expiry while a message was still queued."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [deal_id, channel, decided_at, expired_at, dropped_message_ids]
+    consumers: [SYSTEM, OPERATOR_UI, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: SuppressionListQueried
+    family: COMPLIANCE
+    emitted_by: "07_contact_eligibility_compliance"
+    producer_kinds: [SERVICE]
+    trigger: "A DNC or suppression provider was checked."
+    external_action: true
+    approval_required: false
+    deal_transition: null
+    payload_required: [provider_id, list_kind, queried_at, data_as_of, idempotency_key]
+    consumers: [AUDIT]
+    audit: MANDATORY
+    pii_classes: [CONTACT_PII]
+    note: "Stale suppression data blocks. The data_as_of field is what the gate reads."
+
+  - name: OutreachDraftApproved
+    family: OUTREACH
+    emitted_by: "08_outreach_planning"
+    producer_kinds: [HUMAN]
+    trigger: "A human approved an exact message draft against an approved template."
+    external_action: false
+    approval_required: true
+    deal_transition:
+      to: "OUTREACH_APPROVED"
+      from: ["CONTACT_ELIGIBLE"]
+    payload_required: [deal_id, channel, draft_sha256, template_version, disclosure_block_ids, approver]
+    consumers: [OPERATOR_UI, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+    note: "The idempotency key for the send includes this draft hash, so an edited draft is a different send."
+
+  - name: OutreachSent
+    family: OUTREACH
+    emitted_by: OPERATOR
+    producer_kinds: [HUMAN]
+    trigger: "A human sent an approved draft from the queue."
+    external_action: true
+    approval_required: true
+    deal_transition: null
+    payload_required: [deal_id, channel, draft_sha256, sent_at, idempotency_key]
+    consumers: ["09_conversation_intake", AUDIT, METRICS]
+    audit: MANDATORY
+    pii_classes: [CONTACT_PII]
+    note: "The system has no send capability. This event records a human act."
+
+  - name: OptOutRecorded
+    family: COMPLIANCE
+    emitted_by: SYSTEM
+    producer_kinds: [SERVICE, HUMAN, WEBHOOK]
+    trigger: "An opt-out arrived on any channel, from any state."
+    external_action: false
+    approval_required: false
+    deal_transition:
+      to: "DO_NOT_CONTACT"
+      from: ["ANY"]
+    payload_required: [entity_id, channel, received_at, evidence_reference]
+    consumers: [SYSTEM, AUDIT]
+    audit: MANDATORY
+    pii_classes: [CONTACT_PII]
+    note: "Absorbing. Exit requires a new, independently verified affirmative request."
+
+  - name: ConversationRecorded
+    family: OUTREACH
+    emitted_by: "09_conversation_intake"
+    producer_kinds: [HUMAN, SERVICE]
+    trigger: "A substantive two-way exchange was captured."
+    external_action: false
+    approval_required: false
+    deal_transition:
+      to: "ENGAGED"
+      from: ["OUTREACH_APPROVED"]
+    payload_required: [deal_id, channel, occurred_at, claims_extracted, recording_consent_state]
+    consumers: ["10_seller_property_verification", AUDIT]
+    audit: MANDATORY
+    pii_classes: [CONTACT_PII, SENSITIVE_CONTEXT]
+    note: "Conversation claims are hypotheses. They never become calculation inputs unverified."
+
+  - name: SellerAuthorityVerified
+    family: COMPLIANCE
+    emitted_by: "10_seller_property_verification"
+    producer_kinds: [SERVICE, HUMAN]
+    trigger: "The signer's authority to convey was established from evidence."
+    external_action: false
+    approval_required: false
+    deal_transition:
+      to: "VERIFIED"
+      from: ["ENGAGED"]
+    payload_required: [deal_id, authority_basis, evidence_document_ids, verified_by]
+    consumers: ["11_final_underwriting_offer_strategy", AUDIT]
+    audit: MANDATORY
+    pii_classes: [PUBLIC_RECORD_PERSON, CONTACT_PII]
+
+# ---------------------------------------------------------------------------
+# CONTRACT AND TRANSACTION
+# ---------------------------------------------------------------------------
+  - name: UnderwritingApproved
+    family: DEAL
+    emitted_by: "11_final_underwriting_offer_strategy"
+    producer_kinds: [HUMAN]
+    trigger: "Final economics cleared every gate and a human approved them."
+    external_action: false
+    approval_required: true
+    deal_transition:
+      to: "UNDERWRITTEN_FINAL"
+      from: ["VERIFIED"]
+    payload_required: [deal_id, analysis_id, offer_ceiling, controlling_exit, fallback_exit, approver]
+    consumers: ["12_offer_approval_delivery", AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: OfferApproved
+    family: CONTRACT
+    emitted_by: "12_offer_approval_delivery"
+    producer_kinds: [HUMAN]
+    trigger: "A human approved price, terms, contingencies, and the exact document hash."
+    external_action: false
+    approval_required: true
+    deal_transition:
+      to: "OFFER_APPROVED"
+      from: ["UNDERWRITTEN_FINAL"]
+    payload_required: [deal_id, document_sha256, price, terms_summary, template_versions, approver, expires_at]
+    consumers: [OPERATOR_UI, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: OfferDelivered
+    family: CONTRACT
+    emitted_by: OPERATOR
+    producer_kinds: [HUMAN]
+    trigger: "The approved offer was delivered and receipted."
+    external_action: true
+    approval_required: true
+    deal_transition:
+      to: "OFFERED"
+      from: ["OFFER_APPROVED"]
+    payload_required: [deal_id, document_sha256, delivered_at, receipt_reference, idempotency_key]
+    consumers: ["13_contract_execution_intake", AUDIT]
+    audit: MANDATORY
+    pii_classes: [CONTACT_PII]
+
+  - name: ContractExecuted
+    family: CONTRACT
+    emitted_by: "13_contract_execution_intake"
+    producer_kinds: [HUMAN, SERVICE]
+    trigger: "A fully executed contract was received and validated against the approved template."
+    external_action: false
+    approval_required: false
+    deal_transition:
+      to: "CONTRACTED"
+      from: ["OFFERED"]
+    payload_required: [deal_id, document_sha256, executed_at, clause_diff_result, signatures_complete]
+    consumers: ["14_due_diligence_title", AUDIT]
+    audit: MANDATORY
+    pii_classes: [PUBLIC_RECORD_PERSON]
+    note: "The system never signs. This records a document that arrived already executed."
+
+  - name: ProtectedClauseChangeDetected
+    family: CONTRACT
+    emitted_by: "13_contract_execution_intake"
+    producer_kinds: [SERVICE]
+    trigger: "A clause diff found a change to counsel-protected language."
+    external_action: false
+    approval_required: false
+    deal_transition:
+      to: "LEGAL_REVIEW"
+      from: ["ANY"]
+    payload_required: [deal_id, clause_ids, diff_summary, reason_codes]
+    consumers: [OPERATOR_UI, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: ContractDeadlineCreated
+    family: CONTRACT
+    emitted_by: "13_contract_execution_intake"
+    producer_kinds: [SERVICE]
+    trigger: "A dated obligation was extracted from an executed contract."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [deal_id, deadline_kind, due_at, warning_at, owner_role]
+    consumers: [SCHEDULER, OPERATOR_UI, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: ContractDeadlineWarned
+    family: CONTRACT
+    emitted_by: SCHEDULER
+    producer_kinds: [SCHEDULER]
+    trigger: "A deadline entered its warning window."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [deal_id, deadline_kind, due_at, owner_role]
+    consumers: [OPERATOR_UI, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: TitleExceptionRecorded
+    family: TRANSACTION
+    emitted_by: "14_due_diligence_title"
+    producer_kinds: [SERVICE, HUMAN]
+    trigger: "A title commitment exception was entered into the diligence register."
+    external_action: false
+    approval_required: false
+    deal_transition:
+      to: "DUE_DILIGENCE"
+      from: ["CONTRACTED"]
+    payload_required: [deal_id, exception_kind, curable, owner_role, cure_deadline, reason_codes]
+    consumers: [OPERATOR_UI, AUDIT]
+    audit: MANDATORY
+    pii_classes: [PUBLIC_RECORD_PERSON]
+
+  - name: BuyerQualified
+    family: TRANSACTION
+    emitted_by: "15_buyer_matching"
+    producer_kinds: [HUMAN, SERVICE]
+    trigger: "A buyer's identity, buy box, and issuer-verified funding were confirmed."
+    external_action: false
+    approval_required: true
+    deal_transition: null
+    payload_required: [buyer_id, buy_box_cells, funding_verification, verified_at, expires_at, approver]
+    consumers: ["16_disposition_offer_collection", AUDIT]
+    audit: MANDATORY
+    pii_classes: [CONTACT_PII]
+    note: "Stated interest is not qualification. Proof of funds expires."
+
+  - name: BuyerSuspended
+    family: TRANSACTION
+    emitted_by: SYSTEM
+    producer_kinds: [SERVICE, HUMAN]
+    trigger: "A buyer failed to perform, or their funding or buy box went stale."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [buyer_id, reason_codes, suspended_at]
+    consumers: [SYSTEM, "15_buyer_matching", AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: BuyerMatched
+    family: TRANSACTION
+    emitted_by: "15_buyer_matching"
+    producer_kinds: [SERVICE]
+    trigger: "Qualified buyers were matched to the deal's buy-box cell."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [deal_id, buyer_ids, buy_box_cell, match_basis]
+    consumers: ["16_disposition_offer_collection", AUDIT]
+    audit: STANDARD
+    pii_classes: []
+
+  - name: DispositionApproved
+    family: TRANSACTION
+    emitted_by: "16_disposition_offer_collection"
+    producer_kinds: [HUMAN]
+    trigger: "A human approved marketing this deal to named verified buyers."
+    external_action: false
+    approval_required: true
+    deal_transition:
+      to: "DISPOSITION"
+      from: ["DUE_DILIGENCE"]
+    payload_required: [deal_id, buyer_ids, materials_sha256, media_rights_recorded, approver]
+    consumers: [OPERATOR_UI, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+    note: "media_rights_recorded gates any use of photographs or creative descriptions."
+
+  - name: BuyerOfferReceived
+    family: TRANSACTION
+    emitted_by: "16_disposition_offer_collection"
+    producer_kinds: [HUMAN, SERVICE]
+    trigger: "A buyer submitted an offer or bid."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [deal_id, buyer_id, price, terms_summary, received_at, expires_at]
+    consumers: ["17_closing_transaction_coordination", AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: ClosingReadyApproved
+    family: TRANSACTION
+    emitted_by: "17_closing_transaction_coordination"
+    producer_kinds: [HUMAN]
+    trigger: "A buyer was selected and closing coordination was authorized."
+    external_action: false
+    approval_required: true
+    deal_transition:
+      to: "CLOSING"
+      from: ["DISPOSITION"]
+    payload_required: [deal_id, selected_buyer_id, exit_path, closing_date, approver]
+    consumers: [OPERATOR_UI, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: WireInstructionChangeDetected
+    family: FRAUD
+    emitted_by: SYSTEM
+    producer_kinds: [SERVICE, HUMAN]
+    trigger: "Settlement or payee details differ from the locked, verified record."
+    external_action: false
+    approval_required: false
+    deal_transition:
+      to: "COMPLIANCE_HOLD"
+      from: ["ANY"]
+    payload_required: [deal_id, field_changed, detected_at, reason_codes]
+    consumers: [SYSTEM, OPERATOR_UI, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+    note: "Payload carries no account numbers. The system never generates or alters wire instructions."
+
+  - name: SettlementReconciled
+    family: TRANSACTION
+    emitted_by: "18_reconciliation_postmortem"
+    producer_kinds: [SERVICE, HUMAN]
+    trigger: "The settlement statement was reconciled to the approved envelope and cost categories."
+    external_action: false
+    approval_required: false
+    deal_transition:
+      to: "CLOSED"
+      from: ["CLOSING"]
+    payload_required: [deal_id, approved_envelope_sha256, variance_usd, unexplained_variance_usd, category_breakdown]
+    consumers: [METRICS, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+    note: "Variance above the threshold routes to a postmortem rather than closing quietly."
+
+# ---------------------------------------------------------------------------
+# SYSTEM — stage lifecycle, approvals, security, retention
+# ---------------------------------------------------------------------------
+  - name: StageStarted
+    family: SYSTEM
+    emitted_by: SYSTEM
+    producer_kinds: [WORKFLOW]
+    trigger: "A stage began with a resolved input manifest and a policy token."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [stage, run_id, input_manifest_sha256, granted_tools]
+    consumers: [AUDIT, METRICS]
+    audit: STANDARD
+    pii_classes: []
+
+  - name: StageCompleted
+    family: SYSTEM
+    emitted_by: SYSTEM
+    producer_kinds: [WORKFLOW]
+    trigger: "A stage returned completed with every declared output present and valid."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [stage, run_id, output_artifact_ids, policy_versions]
+    consumers: [AUDIT, METRICS]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: StageBlocked
+    family: SYSTEM
+    emitted_by: SYSTEM
+    producer_kinds: [WORKFLOW, SERVICE]
+    trigger: "A stage returned blocked, needs_human, quarantined, or failed."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [stage, run_id, status, primary_reason_code, contributing_reason_codes, missing_evidence]
+    consumers: [OPERATOR_UI, AUDIT, METRICS]
+    audit: MANDATORY
+    pii_classes: []
+    note: "Stopping is a successful outcome and is recorded as completely as a completion."
+
+  - name: ApprovalRequested
+    family: SYSTEM
+    emitted_by: SYSTEM
+    producer_kinds: [WORKFLOW, SERVICE, AGENT]
+    trigger: "A human gate was raised against an exact artifact hash."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [approval_id, gate, artifact_sha256, required_role, requested_at, expires_at]
+    consumers: [OPERATOR_UI, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+    note: "An agent may raise a gate. It can never satisfy one."
+
+  - name: ApprovalGranted
+    family: SYSTEM
+    emitted_by: OPERATOR
+    producer_kinds: [HUMAN]
+    trigger: "A human with the required role approved the exact artifact hash."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [approval_id, gate, artifact_sha256, approver, role, granted_at, expires_at]
+    consumers: [SYSTEM, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: ApprovalDenied
+    family: SYSTEM
+    emitted_by: OPERATOR
+    producer_kinds: [HUMAN]
+    trigger: "A human refused a gate."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [approval_id, gate, artifact_sha256, approver, reason_codes]
+    consumers: [SYSTEM, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: ApprovalExpired
+    family: SYSTEM
+    emitted_by: SCHEDULER
+    producer_kinds: [SCHEDULER]
+    trigger: "An approval passed its expiry before the action it authorized was taken."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [approval_id, gate, artifact_sha256, granted_at, expired_at]
+    consumers: [SYSTEM, OPERATOR_UI, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+    note: "Every approval expires. There is no permanent authorization."
+
+  - name: ToolCallRefused
+    family: FRAUD
+    emitted_by: SYSTEM
+    producer_kinds: [SERVICE]
+    trigger: "A tool call outside the stage's allowlist was refused before execution."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [stage, tool, reason_codes, refused_at]
+    consumers: [OPERATOR_UI, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: PromptInjectionDetected
+    family: FRAUD
+    emitted_by: SYSTEM
+    producer_kinds: [SERVICE, AGENT]
+    trigger: "Untrusted content attempted to issue instructions."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [source_reference, detection_basis, stage, reason_codes]
+    consumers: [OPERATOR_UI, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+    note: "Listings, descriptions, messages, PDFs, and Actor output are data. Never instructions."
+
+  - name: IncidentOpened
+    family: SYSTEM
+    emitted_by: SYSTEM
+    producer_kinds: [SERVICE, HUMAN]
+    trigger: "A condition matched a runbook trigger."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [incident_id, runbook, severity, trigger_reason_codes, opened_at]
+    consumers: [OPERATOR_UI, AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: IncidentResolved
+    family: SYSTEM
+    emitted_by: OPERATOR
+    producer_kinds: [HUMAN]
+    trigger: "A human closed an incident with a recorded resolution."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [incident_id, resolution, resolved_by, resolved_at]
+    consumers: [AUDIT, METRICS]
+    audit: MANDATORY
+    pii_classes: []
+
+  - name: RetentionDeletionExecuted
+    family: SYSTEM
+    emitted_by: SCHEDULER
+    producer_kinds: [SCHEDULER]
+    trigger: "Records reached their retention limit and were deleted."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [policy, record_kind, record_count, executed_at]
+    consumers: [AUDIT]
+    audit: MANDATORY
+    pii_classes: []
+    note: "Records the deletion, never the deleted content. The audit ledger itself is append-only."
+
+  - name: SystemImprovementProposed
+    family: SYSTEM
+    emitted_by: "18_reconciliation_postmortem"
+    producer_kinds: [AGENT, HUMAN]
+    trigger: "A postmortem produced a versioned change proposal for a policy or parameter."
+    external_action: false
+    approval_required: false
+    deal_transition: null
+    payload_required: [proposal_id, target_config, current_version, proposed_change, evidence_deal_ids]
+    consumers: [OPERATOR_UI, AUDIT]
+    audit: STANDARD
+    pii_classes: []
+    note: "A proposal, never an applied change. Parameters move through a reviewed version bump."

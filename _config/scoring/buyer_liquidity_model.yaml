@@ -1,0 +1,86 @@
+# Canonical buyer-liquidity model. engine/scoring/buyer_liquidity.py loads this file.
+# Liquidity is measured per buy-box CELL, not per market. "Investor-friendly city"
+# is not a liquidity measurement.
+version: "1.0"
+status: "DEFAULT_PENDING_MARKET_CALIBRATION"
+
+cell_definition:
+  # A cell is the intersection of these dimensions. Buyers are counted per cell.
+  dimensions:
+    - "submarket"          # zip, or a named submarket from the market pack
+    - "property_type"
+    - "price_band"
+    - "condition_profile"
+    - "strategy"           # FLIP | RENTAL | BRRRR | DEVELOPMENT | OWNER_OCCUPANT | INSTITUTIONAL
+  price_band_width_usd: 50000
+  price_band_anchor: "CONTRACT_PRICE"
+
+verified_buyer_definition:
+  # All of these must be true, currently, for a buyer to count toward depth.
+  requires:
+    - "IDENTITY_OR_ENTITY_VERIFIED"
+    - "AUTHORIZED_CONTACT_ON_FILE"
+    - "LAWFUL_CONTACT_PERMISSION_RECORDED"
+    - "CURRENT_BUY_BOX"
+    - "CURRENT_PROOF_OF_FUNDS_OR_FINANCING_EVIDENCE"
+    - "ASSIGNMENT_OR_DOUBLE_CLOSE_POSTURE_RECORDED"
+    - "NO_ACTIVE_FRAUD_OR_PROHIBITED_FLAG"
+  proof_of_funds_max_age_days: 30
+  buy_box_max_age_days: 60
+  self_reported_only_counts_as: "UNVERIFIED"
+
+depth_thresholds:
+  # Below the floor, no acquisition risk may be taken in that cell.
+  minimum_verified_buyers_to_source: 2
+  minimum_verified_buyers_to_contract: 3
+  minimum_verified_buyers_for_high_volume: 5
+  high_volume_definition_deals_per_month: 4
+  concentration_limit_percent_single_buyer: 40
+  concentration_action: "FLAG_AND_REQUIRE_BACKUP_BUYER"
+
+heat_map:
+  levels:
+    - { name: "DEEP",     min_verified_buyers: 5, color_hint: "strong" }
+    - { name: "ADEQUATE", min_verified_buyers: 3, color_hint: "moderate" }
+    - { name: "THIN",     min_verified_buyers: 2, color_hint: "caution" }
+    - { name: "DRY",      min_verified_buyers: 0, color_hint: "blocked" }
+  dry_cell_behavior: "BLOCK_ACQUISITION_AND_HIDE_FROM_SOURCING_QUEUE"
+  stale_cell_recompute_hours: 24
+
+demand_signals:
+  # Observed behaviour, weighted above stated preference.
+  weights:
+    verified_buyer_count: 0.35
+    recent_acquisitions_in_cell_90d: 0.20
+    bid_rate_on_offered_deals: 0.15
+    offer_to_close_rate: 0.15
+    median_days_to_close: 0.08
+    deposit_reliability: 0.07
+  stated_buy_box_only_weight_cap: 0.35
+  observed_behaviour_required_for_deep_rating: true
+
+buyer_performance_score:
+  # 0-1. Used to rank matches by expected close, not by headline bid.
+  components:
+    close_rate: 0.30
+    retrade_rate: 0.20            # inverted
+    deposit_failure_rate: 0.15    # inverted
+    median_days_to_close: 0.10    # inverted
+    response_rate: 0.10
+    funding_verification_freshness: 0.10
+    dispute_or_complaint_flags: 0.05  # inverted
+  new_buyer_default_score: 0.40
+  new_buyer_label: "UNPROVEN_REQUIRES_BACKUP"
+  minimum_transactions_for_full_score: 3
+  decay_half_life_days: 365
+
+expected_close_ranking:
+  formula: "expected_net_proceeds x buyer_performance_score x funding_confidence x timeline_fit"
+  never_rank_by_headline_price_alone: true
+  backup_buyer_required_when_top_score_below: 0.55
+
+anti_discrimination:
+  # Buyer selection is an economic decision only.
+  prohibited_inputs: ["PROTECTED_CLASS", "PROTECTED_CLASS_PROXY", "NEIGHBORHOOD_DEMOGRAPHIC_COMPOSITION"]
+  reference: "_config/signals/prohibited_features.md"
+  steering_monitoring_required: true

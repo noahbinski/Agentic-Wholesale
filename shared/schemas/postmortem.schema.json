@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/postmortem.schema.json",
+  "title": "Postmortem and Source Change Proposals",
+  "description": "Stage 18. Compares predicted to actual, attributes failure correctly, and turns recurring corrections into versioned source-level proposals.",
+  "type": "object",
+  "required": ["postmortem_id", "deal_id", "outcome", "financials", "predicted_vs_actual", "attribution", "created_at"],
+  "properties": {
+    "postmortem_id": { "type": "string" },
+    "deal_id": { "type": "string" },
+    "market_id": { "type": "string" },
+    "outcome": { "enum": ["CLOSED", "CANCELLED", "TITLE_FAILED", "BUYER_FAILED", "FUNDING_FAILED", "WITHDRAWN", "REJECTED", "COMPLIANCE_HOLD_TERMINAL"] },
+    "terminal_state": { "type": "string" },
+    "closed_at": { "type": ["string", "null"], "format": "date-time" },
+
+    "financials": {
+      "type": "object",
+      "required": ["gross_fee", "net_contribution", "costs"],
+      "properties": {
+        "gross_fee": { "type": "number" },
+        "net_contribution": { "type": "number" },
+        "costs": {
+          "type": "object",
+          "properties": {
+            "data_and_source_usd": { "type": ["number", "null"] },
+            "communications_usd": { "type": ["number", "null"] },
+            "legal_usd": { "type": ["number", "null"] },
+            "title_and_closing_usd": { "type": ["number", "null"] },
+            "funding_usd": { "type": ["number", "null"] },
+            "earnest_money_lost_usd": { "type": ["number", "null"] },
+            "inspection_usd": { "type": ["number", "null"] },
+            "transaction_coordinator_usd": { "type": ["number", "null"] },
+            "contractor_usd": { "type": ["number", "null"] },
+            "travel_and_access_usd": { "type": ["number", "null"] },
+            "allocated_labor_usd": { "type": ["number", "null"] },
+            "other_usd": { "type": ["number", "null"] }
+          },
+          "additionalProperties": false
+        },
+        "reconciles_to_settlement": { "type": ["boolean", "null"] },
+        "unexplained_variance_usd": { "type": ["number", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "predicted_vs_actual": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["metric", "predicted", "actual", "error"],
+        "properties": {
+          "metric": { "enum": ["ARV", "REHAB", "CONTRACT_PRICE", "ASSIGNMENT_FEE", "NET_CONTRIBUTION", "DAYS_TO_CONTRACT", "DAYS_TO_CLOSE", "BUYER_COUNT", "CURE_COST", "OTHER"] },
+          "predicted": { "type": ["number", "null"] },
+          "predicted_low": { "type": ["number", "null"] },
+          "predicted_high": { "type": ["number", "null"] },
+          "actual": { "type": ["number", "null"] },
+          "error": { "type": ["number", "null"] },
+          "error_percent": { "type": ["number", "null"] },
+          "within_predicted_range": { "type": ["boolean", "null"] },
+          "model_version": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "stage_durations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["stage", "days"],
+        "properties": {
+          "stage": { "type": "string" },
+          "days": { "type": "number" },
+          "human_minutes": { "type": ["number", "null"] },
+          "blocked_days": { "type": ["number", "null"] }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "attribution": {
+      "type": "object",
+      "required": ["primary_reason_code", "party_at_fault"],
+      "properties": {
+        "primary_reason_code": { "type": "string" },
+        "contributing_reason_codes": { "type": "array", "items": { "type": "string" } },
+        "party_at_fault": { "enum": ["NONE", "BUYER", "SELLER", "TITLE", "OPERATOR", "EXTERNAL", "DISPUTED"] },
+        "excluded_from_buyer_metrics": { "type": "boolean" },
+        "attribution_basis": { "type": ["string", "null"] },
+        "disputed": { "type": "boolean", "default": false }
+      },
+      "additionalProperties": false
+    },
+
+    "root_cause": {
+      "type": ["object", "null"],
+      "properties": {
+        "narrative": { "type": "string" },
+        "recurring": { "type": "boolean", "description": "Recurring system defect versus one-off human craft." },
+        "prior_occurrences": { "type": ["integer", "null"] },
+        "evidence_ids": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+
+    "human_edits_and_overrides": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["artifact", "field", "count"],
+        "properties": {
+          "artifact": { "type": "string" },
+          "field": { "type": "string" },
+          "count": { "type": "integer", "minimum": 1 },
+          "direction": { "type": ["string", "null"] },
+          "stage": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "compliance_events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["event", "reason_code"],
+        "properties": {
+          "event": { "type": "string" },
+          "reason_code": { "type": "string" },
+          "occurred_at": { "type": ["string", "null"], "format": "date-time" },
+          "resolved": { "type": ["boolean", "null"] }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "source_performance": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source_id", "contributed"],
+        "properties": {
+          "source_id": { "type": "string" },
+          "contributed": { "type": "boolean" },
+          "records_used": { "type": ["integer", "null"] },
+          "cost_attributed_usd": { "type": ["number", "null"] },
+          "accuracy_issues": { "type": "array", "items": { "type": "string" } }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "change_proposals": {
+      "type": "array",
+      "description": "Source-level fixes, not one-off output patches.",
+      "items": {
+        "type": "object",
+        "required": ["proposal_id", "target", "target_path", "problem", "proposed_change", "evidence_ids", "status"],
+        "properties": {
+          "proposal_id": { "type": "string" },
+          "target": { "enum": ["POLICY", "PROMPT", "MODEL", "DATA_SOURCE", "CALCULATION", "TEMPLATE", "STAGE_CONTRACT", "SCHEMA", "ADAPTER", "THRESHOLD"] },
+          "target_path": { "type": "string", "description": "Exact file or module the change applies to." },
+          "current_version": { "type": ["string", "null"] },
+          "problem": { "type": "string" },
+          "proposed_change": { "type": "string" },
+          "evidence_ids": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+          "occurrences": { "type": ["integer", "null"] },
+          "expected_effect": { "type": ["string", "null"] },
+          "requires_regression_evidence": { "type": "boolean", "default": true },
+          "status": { "enum": ["PROPOSED", "UNDER_REVIEW", "ACCEPTED", "REJECTED", "IMPLEMENTED"] },
+          "reviewed_by": { "type": ["string", "null"] },
+          "reviewed_at": { "type": ["string", "null"], "format": "date-time" }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "obligations_scheduled": {
+      "type": "object",
+      "properties": {
+        "opt_outs_applied": { "type": ["boolean", "null"] },
+        "retention_deletion_scheduled": { "type": ["boolean", "null"] },
+        "vendor_deletion_propagated": { "type": ["boolean", "null"] },
+        "document_retention_set": { "type": ["boolean", "null"] },
+        "buyer_performance_updated": { "type": ["boolean", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "audit_trail_complete": { "type": "boolean" },
+    "reason_codes": { "type": "array", "items": { "type": "string" } },
+    "closed_by": { "type": ["string", "null"] },
+    "created_at": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,93 @@
+# Canonical buyer performance and reliability rules.
+# Weights for the composite score live in _config/scoring/buyer_liquidity_model.yaml.
+# This file defines what is measured, how events are counted, and what triggers action.
+version: "1.0"
+
+measured_events:
+  DEAL_PRESENTED:      "Buyer received an approved disposition package."
+  RESPONSE_RECEIVED:   "Buyer replied substantively within the response window."
+  OFFER_SUBMITTED:     "Buyer submitted a structured offer."
+  OFFER_ACCEPTED:      "Operator selected this buyer."
+  DEPOSIT_FUNDED:      "Earnest or assignment deposit cleared by the stated deadline."
+  DEPOSIT_FAILED:      "Deposit late, short, or never funded."
+  RETRADE_REQUESTED:   "Buyer sought a price or term reduction after acceptance."
+  RETRADE_AMOUNT_USD:  "Dollar reduction actually conceded."
+  CLOSED:              "Transaction funded and recorded."
+  CANCELLED_BY_BUYER:  "Buyer terminated for a reason within their control."
+  CANCELLED_BY_OTHER:  "Terminated for title, seller, or external reasons."
+  COMPLAINT_OR_DISPUTE: "Documented dispute, misrepresentation claim, or conduct issue."
+
+derived_metrics:
+  response_rate: "RESPONSE_RECEIVED / DEAL_PRESENTED"
+  bid_rate: "OFFER_SUBMITTED / DEAL_PRESENTED"
+  close_rate: "CLOSED / OFFER_ACCEPTED"
+  deposit_failure_rate: "DEPOSIT_FAILED / OFFER_ACCEPTED"
+  retrade_rate: "RETRADE_REQUESTED / OFFER_ACCEPTED"
+  mean_retrade_percent: "mean(RETRADE_AMOUNT_USD / accepted_price) over retraded deals"
+  median_days_to_close: "median(CLOSED.date - OFFER_ACCEPTED.date)"
+  buyer_fault_cancellation_rate: "CANCELLED_BY_BUYER / OFFER_ACCEPTED"
+
+attribution_rules:
+  # Prevents a buyer being penalized for the operator's or seller's failure.
+  cancelled_by_other_excluded_from_close_rate: true
+  title_failure_excluded_from_buyer_metrics: true
+  seller_cancellation_excluded_from_buyer_metrics: true
+  operator_underwriting_error_excluded: true
+  attribution_requires_stage_18_postmortem_reason_code: true
+  disputed_attribution_defaults_to: "EXCLUDED_PENDING_REVIEW"
+
+new_buyer_handling:
+  default_score: 0.40
+  label: "UNPROVEN_REQUIRES_BACKUP"
+  minimum_transactions_for_full_score: 3
+  first_deal_controls:
+    - "BACKUP_BUYER_REQUIRED"
+    - "DEPOSIT_HARD_ON_SHORTER_TIMELINE"
+    - "PROOF_OF_FUNDS_VERIFIED_WITH_ISSUER"
+    - "NO_EXCLUSIVE_MARKETING_PAUSE"
+
+decay:
+  half_life_days: 365
+  note: "A close two years ago is weaker evidence than a close last month. Old failures decay too."
+  minimum_events_before_decay_applies: 3
+
+action_thresholds:
+  # Deterministic consequences, not advisory notes.
+  - metric: "deposit_failure_rate"
+    threshold: 0.25
+    min_events: 4
+    action: "REQUIRE_VERIFIED_DEPOSIT_BEFORE_EXCLUSIVITY"
+  - metric: "retrade_rate"
+    threshold: 0.40
+    min_events: 4
+    action: "FLAG_RETRADE_RISK_AND_REQUIRE_BACKUP_BUYER"
+  - metric: "mean_retrade_percent"
+    threshold: 0.05
+    min_events: 3
+    action: "PRICE_EXPECTED_RETRADE_INTO_RANKING"
+  - metric: "buyer_fault_cancellation_rate"
+    threshold: 0.30
+    min_events: 4
+    action: "DEMOTE_TO_BACKUP_ONLY"
+  - metric: "response_rate"
+    threshold: 0.15
+    min_events: 8
+    action: "MARK_DORMANT_AND_EXCLUDE_FROM_DEPTH"
+
+suspension_triggers:
+  # Immediate removal from all matching until human review.
+  - "COMPLAINT_OR_DISPUTE recorded with substantiated misrepresentation"
+  - "Request for fabricated proof of funds, altered documents, or undisclosed fee"
+  - "Request for unauthorized property access"
+  - "Proof of funds fails issuer verification"
+  - "Identity or entity authority cannot be confirmed"
+  - "Any attempt to route settlement funds outside the closing agent"
+reinstatement:
+  requires_role: "DISPOSITION_LEAD_AND_PRINCIPAL"
+  requires_record: "Written explanation, corrected evidence, and a probation condition."
+
+reporting:
+  surface: "app/ buyer graph and disposition board"
+  every_metric_shows_denominator: true
+  scores_below_minimum_events_labeled_provisional: true
+  raw_event_log_is_canonical: true

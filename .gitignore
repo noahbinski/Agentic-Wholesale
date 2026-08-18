@@ -1,0 +1,33 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+
+# PII, raw source data, and per-run artifacts
+runs/**
+!runs/README.md
+stages/*/output/**
+!stages/*/output/.gitkeep
+setup/market_selection/output/**
+!setup/market_selection/output/.gitkeep
+local_data/
+raw_snapshots/
+actor_datasets/
+recordings/
+contracts_executed/
+title_reports/
+
+# Tooling
+__pycache__/
+*.pyc
+.pytest_cache/
+# Hypothesis's example database. Local shrink cache, not a build artifact —
+# a failing case worth keeping becomes an explicit test instead.
+.hypothesis/
+node_modules/
+.next/
+dist/
+.DS_Store

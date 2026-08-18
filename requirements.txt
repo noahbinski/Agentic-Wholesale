@@ -1,0 +1,12 @@
+# Deterministic engine and test suite.
+# The Apify integration has its own pins in integrations/apify/requirements.txt.
+PyYAML>=6,<7
+jsonschema>=4.18,<5
+referencing>=0.30,<0.40
+
+# Development and test
+pytest>=7.4,<9
+# Property-based tests over the calculation surface. tests/test_properties.py
+# skips cleanly without it, but the invariants it checks are the ones that fail
+# silently, so it belongs in CI.
+hypothesis>=6.100,<7

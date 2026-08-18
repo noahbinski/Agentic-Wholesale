@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/signal_assessment.schema.json",
+  "title": "Signal Assessment",
+  "description": "Stage 04. Facts, hypotheses, and unknowns kept strictly separate. No protected-class input.",
+  "type": "object",
+  "required": ["assessment_id", "property_id", "market_id", "taxonomy_version", "signals", "created_at"],
+  "properties": {
+    "assessment_id": { "type": "string" },
+    "property_id": { "type": "string" },
+    "deal_id": { "type": ["string", "null"] },
+    "market_id": { "type": "string" },
+    "taxonomy_version": { "type": "string" },
+    "extraction_version": { "type": "string" },
+    "model_version": { "type": ["string", "null"] },
+    "prompt_version": { "type": ["string", "null"] },
+
+    "signals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["signal_id", "kind", "evidence_tier", "source_record_ids", "computed_at"],
+        "properties": {
+          "signal_id": { "type": "string", "description": "Must exist in _config/signals/signal_taxonomy.yaml:signals." },
+          "kind": { "enum": ["FACT", "HYPOTHESIS", "UNKNOWN"] },
+          "value": {},
+          "unit": { "type": ["string", "null"] },
+          "themes": { "type": "array", "items": { "type": "string" }, "description": "Allowlisted themes only." },
+          "strength": { "enum": ["NOTABLE", "STRONG", "NONE", null] },
+          "evidence_tier": { "enum": ["T1_PRIMARY_RECORD", "T2_CORROBORATED_PORTAL", "T3_SINGLE_PORTAL", "T4_UNSTRUCTURED_TEXT", "T5_INFERRED"] },
+          "source_record_ids": { "type": "array", "items": { "type": "string" } },
+          "source_field_paths": { "type": "array", "items": { "type": "string" } },
+          "evidence_quote": { "type": ["string", "null"], "description": "Required for HYPOTHESIS drawn from text." },
+          "evidence_pointer": { "type": ["string", "null"] },
+          "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+          "alternative_explanation": { "type": ["string", "null"] },
+          "distress_overlay": { "type": "boolean", "default": false },
+          "computed_at": { "type": "string", "format": "date-time" },
+          "transformation_version": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": { "properties": { "kind": { "const": "HYPOTHESIS" } }, "required": ["kind"] },
+            "then": { "required": ["confidence", "alternative_explanation"] }
+          }
+        ]
+      }
+    },
+
+    "distress_overlay_active": { "type": "boolean" },
+    "distress_signal_ids": { "type": "array", "items": { "type": "string" } },
+    "distress_policy_present": { "type": ["boolean", "null"] },
+
+    "conflicts": {
+      "type": "array",
+      "description": "Cross-source disagreements surfaced, never resolved silently.",
+      "items": {
+        "type": "object",
+        "required": ["field", "values"],
+        "properties": {
+          "field": { "type": "string" },
+          "values": { "type": "array", "items": { "type": "object" } },
+          "blocks": { "type": "array", "items": { "type": "string" } }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "missing_information": {
+      "type": "array",
+      "description": "Ranked by how much resolving it would change the decision.",
+      "items": {
+        "type": "object",
+        "required": ["item", "impact"],
+        "properties": {
+          "item": { "type": "string" },
+          "impact": { "enum": ["DECISIVE", "MATERIAL", "MINOR"] },
+          "how_to_resolve": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "motivation_evidence_quality": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+    "prohibited_feature_scan": {
+      "type": "object",
+      "required": ["passed"],
+      "properties": {
+        "passed": { "type": "boolean" },
+        "policy_version": { "type": "string" },
+        "violations": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "reason_codes": { "type": "array", "items": { "type": "string" } },
+    "created_at": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/disposition.schema.json",
+  "title": "Disposition Plan, Buyer Matches, and Offer Matrix",
+  "description": "Stage 15/16. Markets the contractual interest, not the property, unless title was actually taken. Ranks by expected close, not headline price.",
+  "type": "object",
+  "required": ["disposition_id", "deal_id", "contract_id", "marketing_authority", "matches", "status", "created_at"],
+  "properties": {
+    "disposition_id": { "type": "string" },
+    "deal_id": { "type": "string" },
+    "contract_id": { "type": "string" },
+    "property_id": { "type": "string" },
+    "market_id": { "type": "string" },
+
+    "marketing_authority": {
+      "type": "object",
+      "required": ["interest_being_marketed", "contract_permits_marketing", "title_taken"],
+      "properties": {
+        "interest_being_marketed": { "enum": ["EQUITABLE_CONTRACTUAL_INTEREST", "FEE_SIMPLE_OWNED"] },
+        "title_taken": { "type": "boolean" },
+        "contract_permits_marketing": { "type": "boolean" },
+        "marketing_clause_citation": { "type": ["string", "null"] },
+        "market_pack_permits_channel": { "type": "boolean" },
+        "cancellation_window_blocks": { "type": ["boolean", "null"] },
+        "required_disclosure_block_ids": { "type": "array", "items": { "type": "string" } },
+        "advertising_language_verified": { "type": ["boolean", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "asking": {
+      "type": "object",
+      "properties": {
+        "asking_price": { "type": ["number", "null"] },
+        "expected_fee": { "type": ["number", "null"] },
+        "minimum_acceptable_fee": { "type": ["number", "null"] },
+        "deposit_requirement": { "type": ["number", "null"] },
+        "close_by_date": { "type": ["string", "null"], "format": "date" },
+        "approved_by": { "type": ["string", "null"] },
+        "approved_at": { "type": ["string", "null"], "format": "date-time" }
+      },
+      "additionalProperties": false
+    },
+
+    "matches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["buyer_id", "buy_box_id", "eligible", "expected_close_rank"],
+        "properties": {
+          "buyer_id": { "type": "string" },
+          "buy_box_id": { "type": "string" },
+          "cell_id": { "type": ["string", "null"] },
+          "eligible": { "type": "boolean" },
+          "ineligible_reason_codes": { "type": "array", "items": { "type": "string" } },
+          "fit_score": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+          "performance_score": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+          "funding_confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+          "timeline_fit": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+          "expected_close_rank": { "type": "integer", "minimum": 1 },
+          "is_backup": { "type": "boolean", "default": false },
+          "fit_explanation": { "type": ["string", "null"], "description": "Model-composed from verified facts only." },
+          "likely_objections": { "type": "array", "items": { "type": "string" } }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "backup_required": { "type": "boolean" },
+    "backup_buyer_ids": { "type": "array", "items": { "type": "string" } },
+
+    "packet": {
+      "type": "object",
+      "properties": {
+        "diligence_packet_uri": { "type": ["string", "null"] },
+        "known_issues_count": { "type": ["integer", "null"] },
+        "known_issues_complete": { "type": ["boolean", "null"], "description": "The open-item list is rendered in full, never filtered." },
+        "media_rights_verified": { "type": ["boolean", "null"] },
+        "media_asset_ids": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+
+    "buyer_offers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["buyer_offer_id", "buyer_id", "received_at", "price", "net_to_operator"],
+        "properties": {
+          "buyer_offer_id": { "type": "string" },
+          "buyer_id": { "type": "string" },
+          "received_at": { "type": "string", "format": "date-time" },
+          "price": { "type": "number" },
+          "deposit_amount": { "type": ["number", "null"] },
+          "deposit_hard_day": { "type": ["integer", "null"] },
+          "diligence_days": { "type": ["integer", "null"] },
+          "funding_source": { "type": ["string", "null"] },
+          "funding_verified": { "type": ["boolean", "null"] },
+          "exit_preference": { "enum": ["ASSIGNMENT", "DOUBLE_CLOSE", "EITHER", null] },
+          "close_date": { "type": ["string", "null"], "format": "date" },
+          "contingencies": { "type": "array", "items": { "type": "string" } },
+          "net_to_operator": { "type": "number", "description": "After the operator's own costs for this exit path." },
+          "certainty_score": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+          "retrade_risk": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+          "timeline_fits_contract": { "type": ["boolean", "null"] },
+          "flags": { "type": "array", "items": { "type": "string" } },
+          "expected_value_rank": { "type": ["integer", "null"] }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "selection": {
+      "type": ["object", "null"],
+      "required": ["selected_buyer_id", "basis", "approved_by", "approved_at"],
+      "properties": {
+        "selected_buyer_id": { "type": "string" },
+        "selected_buyer_offer_id": { "type": ["string", "null"] },
+        "basis": { "type": "string", "description": "Why this buyer, on expected close and net economics — not headline price alone." },
+        "exit_path": { "enum": ["ASSIGNMENT", "DOUBLE_CLOSE"] },
+        "backup_buyer_id": { "type": ["string", "null"] },
+        "approved_by": { "type": "string" },
+        "approved_at": { "type": "string", "format": "date-time" },
+        "approval_id": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "anti_steering_check": {
+      "type": "object",
+      "properties": {
+        "passed": { "type": "boolean" },
+        "policy_version": { "type": ["string", "null"] },
+        "violations": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+
+    "status": { "enum": ["PLANNED", "APPROVED", "MARKETING", "OFFERS_RECEIVED", "BUYER_SELECTED", "BLOCKED", "CANCELLED"] },
+    "reason_codes": { "type": "array", "items": { "type": "string" } },
+    "created_at": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false
+}

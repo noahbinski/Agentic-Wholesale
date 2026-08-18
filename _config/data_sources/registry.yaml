@@ -1,0 +1,110 @@
+# One source, one purpose/risk profile. Technical accessibility is not permission.
+version: "2.0"
+sources:
+  - source_id: apify_redfin_4jJYDiYfxmj89iQh2
+    enabled: false
+    actor_id: "4jJYDiYfxmj89iQh2"
+    canonical_actor_name: "epctex/redfin-scraper"
+    source_site: "redfin.com"
+    method: "apify_actor"
+    risk_tier: "C"
+    authorization_or_risk_basis: "CONDITIONAL_PORTAL_SCRAPER_PENDING_OPERATOR_TERMS_REVIEW"
+    intended_purposes: ["ACTIVE_DISCOVERY", "SOLD_COMP_CANDIDATES", "DETAIL_ENRICHMENT"]
+    prohibited_uses: ["PUBLIC_REDISPLAY", "DATA_RESALE", "AUTOMATIC_PHOTO_REUSE", "AUTOMATIC_DESCRIPTION_REUSE", "ASSUME_CONTACT_PERMISSION"]
+    contract_or_terms_url: ""
+    contract_or_terms_version: ""
+    approved_by: ""
+    effective_at: ""
+    review_by: ""
+    geographies: []
+    allowed_fields: []
+    dropped_fields_default: ["photos", "creative_description"]
+    contact_outreach_use_allowed: false
+    display_rights: "none_by_default"
+    redistribution_rights: "none"
+    raw_retention_days: 30
+    canonical_retention_rule: "FIELD_SPECIFIC"
+    schema_snapshot: ""
+    adapter: "integrations/apify/actor_adapter.py:redfin"
+    fallback_source_id: "apify_homes_xas1WwMuduwEYiZob"
+    access_control_boundary: "Stop; do not design circumvention"
+    connector_owner: ""
+  - source_id: apify_homes_xas1WwMuduwEYiZob
+    enabled: false
+    actor_id: "xas1WwMuduwEYiZob"
+    canonical_actor_name: "epctex/homes-com-scraper"
+    source_site: "homes.com"
+    method: "apify_actor"
+    risk_tier: "C"
+    authorization_or_risk_basis: "CONDITIONAL_PORTAL_SCRAPER_PENDING_OPERATOR_TERMS_REVIEW"
+    intended_purposes: ["ACTIVE_DISCOVERY", "SOLD_COMP_CANDIDATES", "DETAIL_ENRICHMENT", "CROSS_SOURCE_CONFIRMATION"]
+    prohibited_uses: ["PUBLIC_REDISPLAY", "DATA_RESALE", "AUTOMATIC_PHOTO_REUSE", "AUTOMATIC_DESCRIPTION_REUSE", "ASSUME_CONTACT_PERMISSION"]
+    contract_or_terms_url: ""
+    contract_or_terms_version: ""
+    approved_by: ""
+    effective_at: ""
+    review_by: ""
+    geographies: []
+    allowed_fields: []
+    dropped_fields_default: ["images", "description", "agentPhoto"]
+    contact_outreach_use_allowed: false
+    display_rights: "none_by_default"
+    redistribution_rights: "none"
+    raw_retention_days: 30
+    canonical_retention_rule: "FIELD_SPECIFIC"
+    schema_snapshot: ""
+    adapter: "integrations/apify/actor_adapter.py:homes"
+    fallback_source_id: "apify_redfin_4jJYDiYfxmj89iQh2"
+    access_control_boundary: "Stop; do not design circumvention"
+    connector_owner: ""
+  - source_id: apify_zillow_X46xKaa20oUA1fRiP
+    enabled: false
+    actor_id: "X46xKaa20oUA1fRiP"
+    canonical_actor_name: "maxcopell/zillow-scraper"
+    source_site: "zillow.com"
+    method: "apify_actor"
+    risk_tier: "C"
+    authorization_or_risk_basis: "HIGH_TERMS_RISK_REQUIRES_EXPLICIT_OPERATOR_AND_LEGAL_REVIEW"
+    intended_purposes: ["BROAD_LISTING_DISCOVERY", "MARKET_SNAPSHOT"]
+    prohibited_uses: ["PUBLIC_REDISPLAY", "DATA_RESALE", "PHOTO_REUSE", "CREATIVE_DESCRIPTION_REUSE", "CONTACT_ENRICHMENT", "ACCESS_CONTROL_BYPASS"]
+    contract_or_terms_url: "https://www.zillowgroup.com/terms-of-use/"
+    contract_or_terms_version: "2025-10-28"
+    approved_by: ""
+    effective_at: ""
+    review_by: ""
+    geographies: []
+    allowed_fields: []
+    dropped_fields_default: ["imgSrc", "photos"]
+    contact_outreach_use_allowed: false
+    display_rights: "none"
+    redistribution_rights: "none"
+    raw_retention_days: 14
+    canonical_retention_rule: "MINIMIZED_FACTS_AND_SOURCE_URL_ONLY"
+    schema_snapshot: ""
+    adapter: "integrations/apify/actor_adapter.py:zillow"
+    fallback_source_id: "apify_redfin_4jJYDiYfxmj89iQh2"
+    access_control_boundary: "Stop; do not design circumvention"
+    connector_owner: ""
+  - source_id: apify_unknown_oK6j2USS803j7db5K
+    enabled: false
+    actor_id: "oK6j2USS803j7db5K"
+    canonical_actor_name: "UNRESOLVED"
+    source_site: "UNKNOWN"
+    method: "apify_actor"
+    risk_tier: "D"
+    authorization_or_risk_basis: "IDENTITY_AND_SCHEMA_UNRESOLVED"
+    intended_purposes: []
+    prohibited_uses: ["ALL_PRODUCTION_USE_UNTIL_DISCOVERY_AND_APPROVAL"]
+    approved_by: ""
+    review_by: ""
+    geographies: []
+    allowed_fields: []
+    contact_outreach_use_allowed: false
+    display_rights: "none"
+    redistribution_rights: "none"
+    raw_retention_days: 0
+    schema_snapshot: ""
+    adapter: "none"
+    fallback_source_id: "none"
+    access_control_boundary: "Fetch details; never guess"
+    connector_owner: ""

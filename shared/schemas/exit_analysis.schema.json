@@ -1,0 +1,221 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/exit_analysis.schema.json",
+  "title": "Exit Analysis",
+  "description": "Stage 05/11. Buyer MAO computed first; the operator's maximum contract price is derived from it. The fee is a residual.",
+  "type": "object",
+  "required": ["analysis_id", "property_id", "market_id", "model_version", "stage", "inputs", "scenarios", "controlling", "created_at"],
+  "properties": {
+    "analysis_id": { "type": "string" },
+    "property_id": { "type": "string" },
+    "deal_id": { "type": ["string", "null"] },
+    "market_id": { "type": "string" },
+    "model_version": { "type": "string" },
+    "calculation_version": { "type": "string" },
+    "stage": { "enum": ["PRELIMINARY", "FINAL"] },
+
+    "inputs": {
+      "type": "object",
+      "required": ["arv", "rehab"],
+      "properties": {
+        "comp_set_id": { "type": ["string", "null"] },
+        "repair_estimate_id": { "type": ["string", "null"] },
+        "arv": {
+          "type": "object",
+          "required": ["low", "base", "high"],
+          "properties": {
+            "low": { "type": "number" },
+            "base": { "type": "number" },
+            "high": { "type": "number" },
+            "conservative": { "type": ["number", "null"] },
+            "confidence": { "type": ["number", "null"] }
+          },
+          "additionalProperties": false
+        },
+        "rehab": {
+          "type": "object",
+          "required": ["low", "base", "high"],
+          "properties": {
+            "low": { "type": "number" },
+            "base": { "type": "number" },
+            "high": { "type": "number" },
+            "confidence": { "type": ["number", "null"] },
+            "binding_offer_eligible": { "type": ["boolean", "null"] }
+          },
+          "additionalProperties": false
+        },
+        "market_rent": {
+          "type": ["object", "null"],
+          "properties": {
+            "low": { "type": ["number", "null"] },
+            "base": { "type": ["number", "null"] },
+            "high": { "type": ["number", "null"] }
+          },
+          "additionalProperties": false
+        },
+        "transaction_costs_version": { "type": ["string", "null"] },
+        "transaction_costs": {
+          "type": "object",
+          "description": "Buyer costs as resolved between transaction_costs.yaml and exit_models.yaml. Present so a reviewer can see which figure governed and where the two files disagreed.",
+          "required": ["resolved", "reconciliation", "binding_offer_eligible"],
+          "properties": {
+            "transaction_costs_version": { "type": "string" },
+            "exit_models_version": { "type": "string" },
+            "status": { "type": "string" },
+            "confirmed_by_title_partner": { "type": "boolean" },
+            "binding_offer_eligible": { "type": "boolean" },
+            "resolved": {
+              "type": "object",
+              "required": [
+                "acquisition_percent_of_purchase", "acquisition_fixed_usd",
+                "holding_monthly_percent_of_arv", "resale_percent_of_arv"
+              ],
+              "properties": {
+                "acquisition_percent_of_purchase": { "type": "number", "minimum": 0 },
+                "acquisition_fixed_usd": { "type": "number", "minimum": 0 },
+                "holding_monthly_percent_of_arv": { "type": "number", "minimum": 0 },
+                "resale_percent_of_arv": { "type": "number", "minimum": 0 }
+              },
+              "additionalProperties": false
+            },
+            "reconciliation": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["category", "itemized_percent", "declared_percent", "resolved_percent", "basis"],
+                "properties": {
+                  "category": { "type": "string" },
+                  "itemized_percent": { "type": "number" },
+                  "declared_percent": { "type": "number" },
+                  "resolved_percent": { "type": "number" },
+                  "basis": { "enum": ["AGREED", "ITEMIZED_HIGHER", "DECLARED_HIGHER"] },
+                  "delta_percentage_points": { "type": "number" }
+                },
+                "additionalProperties": false
+              }
+            },
+            "block_reasons": { "type": "array", "items": { "type": "string" } }
+          },
+          "additionalProperties": false
+        },
+        "assumption_overrides": { "type": "object", "additionalProperties": true }
+      },
+      "additionalProperties": false
+    },
+
+    "scenarios": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["exit", "case", "buyer_mao", "max_contract_price", "wholesaler_fee", "viable"],
+        "properties": {
+          "exit": { "enum": ["ASSIGNMENT", "DOUBLE_CLOSE", "WHOLETAIL", "DIRECT_PURCHASE", "REFERRAL_OR_DECLINE", "NO_DEAL"] },
+          "buyer_strategy": { "enum": ["FLIP", "RENTAL", "BRRRR", "OTHER", null] },
+          "case": { "type": "string", "description": "LOW | BASE | HIGH | CONSERVATIVE | a sensitivity case name." },
+
+          "arv_used": { "type": ["number", "null"] },
+          "rehab_used": { "type": ["number", "null"] },
+          "holding_months": { "type": ["number", "null"] },
+          "holding_cost": { "type": ["number", "null"] },
+          "financing_cost": { "type": ["number", "null"] },
+          "buyer_acquisition_cost": { "type": ["number", "null"] },
+          "buyer_resale_cost": { "type": ["number", "null"] },
+          "buyer_target_profit": { "type": ["number", "null"] },
+          "uncertainty_reserve": { "type": ["number", "null"] },
+          "buyer_mao": { "type": "number" },
+
+          "rental_cap_rate_value": { "type": ["number", "null"] },
+          "rental_debt_capacity_value": { "type": ["number", "null"] },
+          "rental_target_return_value": { "type": ["number", "null"] },
+          "rental_controlling_basis": { "enum": ["CAP_RATE", "DEBT_CAPACITY", "TARGET_RETURN", null] },
+
+          "target_fee": { "type": ["number", "null"] },
+          "wholesaler_reserve": { "type": ["number", "null"] },
+          "wholesaler_costs": { "type": ["number", "null"] },
+          "double_close_additional_costs": { "type": ["number", "null"] },
+          "max_contract_price": { "type": "number" },
+          "wholesaler_fee": { "type": "number", "description": "Residual after buyer economics. Never an input." },
+          "net_contribution": { "type": ["number", "null"] },
+
+          "viable": { "type": "boolean" },
+          "reason_codes": { "type": "array", "items": { "type": "string" } }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "sensitivity": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["case_name", "exit", "wholesaler_fee", "survives"],
+        "properties": {
+          "case_name": { "type": "string" },
+          "exit": { "type": "string" },
+          "arv_multiplier": { "type": ["number", "null"] },
+          "rehab_multiplier": { "type": ["number", "null"] },
+          "holding_months_delta": { "type": ["number", "null"] },
+          "buyer_profit_percent_delta": { "type": ["number", "null"] },
+          "max_contract_price": { "type": ["number", "null"] },
+          "wholesaler_fee": { "type": "number" },
+          "survives": { "type": "boolean" }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "downside_survival_ratio": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+
+    "controlling": {
+      "type": "object",
+      "required": ["exit", "max_contract_price", "offer_ceiling"],
+      "properties": {
+        "exit": { "type": "string" },
+        "basis": { "type": ["string", "null"], "description": "Why this exit controls: LOWEST_DEFENSIBLE across enabled exits." },
+        "max_contract_price": { "type": "number" },
+        "offer_ceiling": { "type": "number", "description": "Conservative blend, rounded per policy, capped by the strategy rule ceiling when that is lower." },
+        "offer_ceiling_basis": { "enum": ["BUYER_ECONOMICS", "STRATEGY_RULE_MAO"] },
+        "stress_ceiling": {
+          "description": "What the low-ARV/high-rehab/long-hold blend supports. Reported alongside the offer ceiling rather than capping it; the approval gates below are what reject a deal.",
+          "type": "number"
+        },
+        "base_case_ceiling": {
+          "description": "What buyer economics support at base assumptions. The like-for-like comparison against a rule-derived offer ceiling.",
+          "type": ["number", "null"]
+        },
+        "base_case_divergence_percent": {
+          "description": "How far the offer ceiling sits above the base-case buyer ceiling, when materially above it. Present means the inspection contingency is load-bearing on this deal.",
+          "type": ["number", "null"]
+        },
+        "expected_fee": { "type": ["number", "null"] },
+        "fallback_exit": { "type": ["string", "null"] },
+        "fallback_credible": { "type": ["boolean", "null"] },
+        "fallback_basis": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "approval_gates": {
+      "type": "object",
+      "properties": {
+        "passed": { "type": "boolean" },
+        "failures": { "type": "array", "items": { "type": "string" } },
+        "notes": {
+          "description": "Recorded on a passing analysis. What an approver should see even though nothing blocked.",
+          "type": "array", "items": { "type": "string" }
+        },
+        "minimum_conservative_fee_usd": { "type": ["number", "null"] },
+        "combined_downside_fee": { "type": ["number", "null"] },
+        "verified_buyer_in_band": { "type": ["boolean", "null"] },
+        "comp_confidence": { "type": ["number", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "narrative": { "type": ["string", "null"], "description": "Thesis, strongest countercase, and which missing fact matters most." },
+    "reason_codes": { "type": "array", "items": { "type": "string" } },
+    "created_at": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false
+}

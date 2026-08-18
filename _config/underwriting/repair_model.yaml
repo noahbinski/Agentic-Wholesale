@@ -1,0 +1,170 @@
+# Canonical repair estimation model. engine/underwriting/repair.py loads this file.
+# Unit costs are placeholder national-order-of-magnitude bands and MUST be replaced
+# with local contractor-sourced values before any binding offer.
+version: "1.1"
+status: "PLACEHOLDER_COSTS_REQUIRE_LOCAL_CALIBRATION"
+currency: "USD"
+local_cost_index:
+  # Multiplier applied to every unit cost. 1.0 = the national band as written.
+  value: 1.0
+  source: ""
+  as_of: null
+  approved_by: ""
+
+strategy_multipliers:
+  # The practitioner rule: standardized per-square-foot multipliers applied at
+  # offer time so a number can go out without waiting on a contractor bid.
+  #
+  # This is NOT the same thing as screening_bands below. A screening band is
+  # triage -- it ranks a property and is barred from every offer. These
+  # multipliers back a real initial offer, and the thing that makes that safe is
+  # the inspection contingency, not the accuracy of the multiplier. The offer is
+  # cancellable for the length of that window; the estimate is allowed to be
+  # rough precisely because the window exists to correct it.
+  #
+  # It still cannot support a BINDING commitment. Releasing the contingency or
+  # going hard requires component evidence under evidence_requirements below.
+  enabled: true
+  initial_offer_allowed: true
+  binding_offer_allowed: false
+  requires_inspection_contingency_days: 14
+  label_required: "SQFT_MULTIPLIER_ESTIMATE_REQUIRES_INSPECTION_CONTINGENCY"
+  usd_per_sqft:
+    COSMETIC: 25.00
+    GUT_OR_STRUCTURAL: 50.00
+  multiplier_definitions:
+    COSMETIC: >-
+      Interior and exterior paint, surface flooring replacement, minor fixture
+      upgrades, basic landscaping, light kitchen and bath resurfacing.
+    GUT_OR_STRUCTURAL: >-
+      Severely damaged property requiring complete HVAC, plumbing, or electrical
+      overhaul, roof replacement, structural framing adjustment, foundation
+      repair, or total room gutting.
+  condition_profile_to_multiplier:
+    # The practitioner scale is deliberately binary: cosmetic, or everything
+    # else. Every profile above cosmetic maps to the structural multiplier
+    # rather than being interpolated. Interpolating would read partial knowledge
+    # as a favourable value, which is the one direction a repair number must
+    # never fail toward.
+    COSMETIC: "COSMETIC"
+    MODERATE: "GUT_OR_STRUCTURAL"
+    HEAVY: "GUT_OR_STRUCTURAL"
+    GUT: "GUT_OR_STRUCTURAL"
+    STRUCTURAL: "GUT_OR_STRUCTURAL"
+    UNKNOWN: "GUT_OR_STRUCTURAL"
+  range_spread_percent: 20
+  # The rule produces one number. Low and high are that number +/- this spread,
+  # so downstream sensitivity has something real to move. A point estimate
+  # presented without a range reads as more certain than it is.
+  confidence: 0.40
+
+screening_bands:
+  # Per-square-foot screening only. Never used for any offer.
+  enabled: true
+  binding_offer_allowed: false
+  initial_offer_allowed: false
+  label_required: "SCREENING_ESTIMATE_NOT_A_SCOPE"
+  usd_per_sqft:
+    COSMETIC:      { low: 12,  base: 20,  high: 30 }
+    MODERATE:      { low: 28,  base: 42,  high: 60 }
+    HEAVY:         { low: 55,  base: 78,  high: 105 }
+    GUT:           { low: 95,  base: 130, high: 175 }
+    STRUCTURAL:    { low: 140, base: 200, high: 300 }
+
+condition_profiles:
+  COSMETIC:   { description: "Paint, flooring, fixtures, landscaping. Systems functional." }
+  MODERATE:   { description: "Cosmetic plus kitchen or bath refresh and one major system." }
+  HEAVY:      { description: "Full kitchen and baths, two or more major systems, some framing or envelope work." }
+  GUT:        { description: "Down to studs in most of the interior; all systems replaced." }
+  STRUCTURAL: { description: "Foundation, roof structure, or load-path work. Requires engineer input." }
+  UNKNOWN:    { description: "Insufficient evidence. Blocks binding offers above the risk threshold." }
+
+# Component model: scope item x quantity x local unit cost x condition factor.
+components:
+  ROOF_REPLACE:        { unit: "SQUARE",     low: 380,   base: 520,   high: 700 }
+  ROOF_REPAIR:         { unit: "LS",         low: 900,   base: 2200,  high: 5000 }
+  HVAC_REPLACE:        { unit: "SYSTEM",     low: 5500,  base: 8500,  high: 13000 }
+  HVAC_SERVICE:        { unit: "LS",         low: 350,   base: 900,   high: 2000 }
+  ELECTRICAL_REWIRE:   { unit: "SQFT",       low: 5,     base: 8,     high: 13 }
+  ELECTRICAL_PANEL:    { unit: "EA",         low: 1600,  base: 2600,  high: 4200 }
+  PLUMBING_REPIPE:     { unit: "SQFT",       low: 5,     base: 9,     high: 15 }
+  SEWER_LATERAL:       { unit: "LS",         low: 3500,  base: 8000,  high: 18000 }
+  WATER_HEATER:        { unit: "EA",         low: 950,   base: 1600,  high: 2800 }
+  WINDOWS:             { unit: "EA",         low: 450,   base: 750,   high: 1200 }
+  EXTERIOR_DOORS:      { unit: "EA",         low: 500,   base: 950,   high: 1800 }
+  SIDING:              { unit: "SQFT",       low: 7,     base: 12,    high: 20 }
+  EXTERIOR_PAINT:      { unit: "SQFT",       low: 2,     base: 3.5,   high: 6 }
+  INTERIOR_PAINT:      { unit: "SQFT",       low: 1.8,   base: 2.8,   high: 4.5 }
+  DRYWALL:             { unit: "SQFT",       low: 2.5,   base: 4,     high: 7 }
+  INSULATION:          { unit: "SQFT",       low: 1.2,   base: 2.2,   high: 3.8 }
+  FLOORING_LVP:        { unit: "SQFT",       low: 4,     base: 6.5,   high: 10 }
+  FLOORING_CARPET:     { unit: "SQFT",       low: 2.5,   base: 4,     high: 6 }
+  FLOORING_TILE:       { unit: "SQFT",       low: 8,     base: 13,    high: 22 }
+  KITCHEN_FULL:        { unit: "EA",         low: 9000,  base: 16000, high: 32000 }
+  KITCHEN_REFRESH:     { unit: "EA",         low: 3000,  base: 5500,  high: 9500 }
+  BATH_FULL:           { unit: "EA",         low: 5000,  base: 9000,  high: 16000 }
+  BATH_REFRESH:        { unit: "EA",         low: 1800,  base: 3200,  high: 5500 }
+  APPLIANCES:          { unit: "SET",        low: 1800,  base: 3200,  high: 6000 }
+  FOUNDATION_REPAIR:   { unit: "LS",         low: 6000,  base: 16000, high: 45000 }
+  FRAMING_REPAIR:      { unit: "LS",         low: 2500,  base: 8000,  high: 25000 }
+  MOLD_REMEDIATION:    { unit: "LS",         low: 2000,  base: 6000,  high: 18000 }
+  ASBESTOS_LEAD_ABATE: { unit: "LS",         low: 3000,  base: 9000,  high: 28000 }
+  SEPTIC:              { unit: "LS",         low: 8000,  base: 16000, high: 32000 }
+  WELL:                { unit: "LS",         low: 6000,  base: 12000, high: 25000 }
+  LANDSCAPE_EXTERIOR:  { unit: "LS",         low: 1200,  base: 3500,  high: 9000 }
+  DRIVEWAY_CONCRETE:   { unit: "SQFT",       low: 7,     base: 11,    high: 18 }
+  DECK_PORCH:          { unit: "SQFT",       low: 22,    base: 38,    high: 65 }
+  GARAGE_DOOR:         { unit: "EA",         low: 900,   base: 1600,  high: 3000 }
+  TRASH_OUT:           { unit: "LS",         low: 600,   base: 1800,  high: 6000 }
+  PEST_TERMITE:        { unit: "LS",         low: 800,   base: 2200,  high: 7000 }
+  CODE_VIOLATION_CURE: { unit: "LS",         low: 1000,  base: 5000,  high: 25000 }
+
+condition_factors:
+  # Multiplier applied to component subtotals for access, occupancy, and unknown scope.
+  OCCUPIED_TENANT: 1.10
+  OCCUPIED_OWNER: 1.05
+  VACANT_SECURED: 1.00
+  VACANT_OPEN_OR_VANDALIZED: 1.20
+  NO_INTERIOR_ACCESS: 1.25
+  HISTORIC_OR_OVERLAY_DISTRICT: 1.20
+  HOA_APPROVAL_REQUIRED: 1.05
+
+markups:
+  general_conditions_percent: 8
+  permits_and_professional_fees_percent: 4
+  contractor_overhead_and_profit_percent: 15
+  order_of_application: ["GENERAL_CONDITIONS", "PERMITS", "OVERHEAD_AND_PROFIT", "CONTINGENCY"]
+
+contingency_percent_by_evidence:
+  # Applied last. The worse the evidence, the larger the reserve.
+  CONTRACTOR_WRITTEN_BID: 5
+  INSPECTION_REPORT: 10
+  INTERIOR_PHOTOS_RECENT: 15
+  EXTERIOR_PHOTOS_ONLY: 25
+  LISTING_REMARKS_ONLY: 35
+  NO_EVIDENCE: 50
+
+plausibility:
+  # A scope costing more than the finished value is almost always a unit error —
+  # entering roof area in square feet where the catalog prices SQUARES is off by
+  # a hundred — not a real rehab. Deliberately loose: a genuine gut can run well
+  # past half of ARV, and this must not second-guess an expensive but real scope.
+  #
+  # Flags and blocks a binding offer. It never blocks a preliminary look, because
+  # the operator seeing an absurd number is how the input gets corrected.
+  max_repair_share_of_arv: 1.0
+  action: "FLAG_AND_BLOCK_BINDING_OFFER"
+
+evidence_requirements:
+  binding_offer_minimum_evidence: "INTERIOR_PHOTOS_RECENT"
+  binding_offer_minimum_evidence_above_risk_threshold: "INSPECTION_REPORT"
+  risk_threshold_contract_price_usd: null   # set by market pack
+  unknown_condition_blocks_binding_offer: true
+  structural_requires_professional_opinion: true
+
+output_requirements:
+  low_base_high_required: true
+  per_component_breakdown_required: true
+  evidence_pointer_per_component_required: true
+  confidence_label_required: true
+  missing_information_list_required: true

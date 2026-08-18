@@ -1,0 +1,1624 @@
+{
+  "workspace": "Wholesaling OS — Apify-Enabled Edition",
+  "version": "2.1",
+  "generated_at": "2026-08-17",
+  "note": "Inventory only. Every fact in this workspace has one canonical home (see shared/CANONICAL_SOURCES.md); this file duplicates none of them. It exists so a reader can detect an incomplete or altered copy.",
+  "verification": {
+    "configuration": "python -m engine.cli doctor",
+    "behaviour": "python -m pytest tests/ -q"
+  },
+  "file_count": 306,
+  "total_bytes": 1854044,
+  "areas": [
+    {
+      "area": "root",
+      "description": "Layer 0 identity, Layer 1 routing, README, dependencies",
+      "file_count": 8,
+      "bytes": 244803
+    },
+    {
+      "area": "_config",
+      "description": "Layer 3 policy and configuration",
+      "file_count": 83,
+      "bytes": 280735
+    },
+    {
+      "area": "shared",
+      "description": "Schemas, taxonomies, runbooks, prompt contracts",
+      "file_count": 65,
+      "bytes": 245714
+    },
+    {
+      "area": "stages",
+      "description": "Nineteen stage contracts with local references",
+      "file_count": 57,
+      "bytes": 104083
+    },
+    {
+      "area": "engine",
+      "description": "Deterministic engine",
+      "file_count": 29,
+      "bytes": 344980
+    },
+    {
+      "area": "data_model",
+      "description": "PostgreSQL schema, RLS, retention",
+      "file_count": 5,
+      "bytes": 83594
+    },
+    {
+      "area": "orchestration",
+      "description": "Events, tool allowlist, idempotency, approvals",
+      "file_count": 7,
+      "bytes": 87936
+    },
+    {
+      "area": "integrations",
+      "description": "Apify client and adapters",
+      "file_count": 11,
+      "bytes": 37394
+    },
+    {
+      "area": "app",
+      "description": "Application surface contracts",
+      "file_count": 2,
+      "bytes": 12731
+    },
+    {
+      "area": "tests",
+      "description": "Regression suite and fixtures",
+      "file_count": 25,
+      "bytes": 295652
+    },
+    {
+      "area": "docs",
+      "description": "Architecture, acceptance, rollout, metrics, failure modes, team",
+      "file_count": 9,
+      "bytes": 76919
+    },
+    {
+      "area": "setup",
+      "description": "Pre-Stage-00 market research",
+      "file_count": 4,
+      "bytes": 39314
+    },
+    {
+      "area": "runs",
+      "description": "Local run artifacts (not canonical)",
+      "file_count": 1,
+      "bytes": 189
+    }
+  ],
+  "files": [
+    {
+      "path": ".env.example",
+      "bytes": 1752,
+      "sha256": "2c3d14769bfe072f7c886ef66f9bfc7dc3f49a19c53263bcd331c0ec4a447275"
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 596,
+      "sha256": "ff959ffbaf72b0320d979cfe82fb00aa05ea43c4ce6b55631743bb2c13188b99"
+    },
+    {
+      "path": "_config/apify/actors.yaml",
+      "bytes": 2308,
+      "sha256": "e9673e352122d27564300e87eb80aa5080a0d95607f1a020ca6093727d73ba88"
+    },
+    {
+      "path": "_config/apify/mcp.example.json",
+      "bytes": 540,
+      "sha256": "c637fcad93d99b0440f26f58b88620b4411184c6e2fd9f350a00de177382dbca"
+    },
+    {
+      "path": "_config/apify/README.md",
+      "bytes": 1508,
+      "sha256": "37b8b33115ff0e0067ff8f826872b1fe1f5e5a92fb341300da0c867250adb727"
+    },
+    {
+      "path": "_config/apify/runtime_policy.yaml",
+      "bytes": 1644,
+      "sha256": "603fc9d6384485f13926e64ecf5cd29889707e179857cb53683b9855e45ae20c"
+    },
+    {
+      "path": "_config/apify/schema_snapshots/README.md",
+      "bytes": 746,
+      "sha256": "2626432a5a914bbc6bf6e852757a5046a9648062b2d865059d793c948c9335a5"
+    },
+    {
+      "path": "_config/apify/source_risk_profiles.yaml",
+      "bytes": 947,
+      "sha256": "9e5876257cc8e44c3f78aaafab54a3870b335ffb9451404e3094220b4d027c71"
+    },
+    {
+      "path": "_config/apify/task_templates/homes_active.json",
+      "bytes": 146,
+      "sha256": "7c4584f26d94bb5100b7aeede2ca589cbcc6b0c75712323a02da235a4a9593aa"
+    },
+    {
+      "path": "_config/apify/task_templates/homes_sold.json",
+      "bytes": 144,
+      "sha256": "021b32e95a1cd2464386fecebfecd6eeeff332a7615ede47570e3f1dc9730c4b"
+    },
+    {
+      "path": "_config/apify/task_templates/redfin_active.json",
+      "bytes": 396,
+      "sha256": "6683409e875483771bc9eba5d753222892a8b7dfecc03608d4f11bb244901ffc"
+    },
+    {
+      "path": "_config/apify/task_templates/redfin_sold.json",
+      "bytes": 396,
+      "sha256": "e70b194df20f67c55292b7b5dcdf79a6d85364974d732fa11e6efc2442024376"
+    },
+    {
+      "path": "_config/apify/task_templates/unknown_actor_discovery.json",
+      "bytes": 180,
+      "sha256": "fc094e85deeac78381eed16430639f51266c2868c3885f4a86a172d352c0a28a"
+    },
+    {
+      "path": "_config/apify/task_templates/zillow_active.json",
+      "bytes": 156,
+      "sha256": "9fdac9219e1ace060f05ff5d58df501c82fc23838125847fa0ac8c71f3b92a53"
+    },
+    {
+      "path": "_config/approval_matrix.md",
+      "bytes": 1312,
+      "sha256": "925b546e33e9b0562f37b8c69fdcfaa4a4bc1bc5d6180f64a8b46b6f419730a1"
+    },
+    {
+      "path": "_config/buyers/buy_box_spec.yaml",
+      "bytes": 4602,
+      "sha256": "e5fa517bc37eaeb106e2a435c2a5aef20130e2fe710ec45cff4d823a349674e5"
+    },
+    {
+      "path": "_config/buyers/performance_scoring.yaml",
+      "bytes": 4089,
+      "sha256": "3c131094e3c3b6fd221db18acd890cb4f3d0a95c3f2116cce9a42a2349086573"
+    },
+    {
+      "path": "_config/buyers/qualification.md",
+      "bytes": 3922,
+      "sha256": "4472e628556ebd3d36853fcc37dbe9de80afd2cee02ef6a16f6faaa350ea98a9"
+    },
+    {
+      "path": "_config/buyers/README.md",
+      "bytes": 705,
+      "sha256": "dd801258a83f61e84cc9b0880777df8d8dd6488254e2f4393a30f3882f91cfb4"
+    },
+    {
+      "path": "_config/compliance/federal/email_policy.md",
+      "bytes": 3889,
+      "sha256": "5122cdc157978b5b1ee70ea99c11aea67aeb318f1faa20a9da7fe4650b78bb2c"
+    },
+    {
+      "path": "_config/compliance/federal/fair_housing.md",
+      "bytes": 3734,
+      "sha256": "c7f75c00e3dc717dfb6443e0dbba4c53b16b38a00900552f2ef1a20c305e5d85"
+    },
+    {
+      "path": "_config/compliance/federal/outreach_policy.md",
+      "bytes": 1052,
+      "sha256": "79393dff32aa3ea909cc817dbbad086a8851d7d8265bf176411813f2416283ff"
+    },
+    {
+      "path": "_config/compliance/federal/privacy_and_retention.md",
+      "bytes": 5161,
+      "sha256": "9178857cf7e250a500b7025708e4660761cf0559360388e6e347ae86f0d92c40"
+    },
+    {
+      "path": "_config/compliance/federal/respa_settlement_services.md",
+      "bytes": 4153,
+      "sha256": "bcd15bbd63961071eee07d15378265df1865f9560c16830e57f3f4e1e17a85a0"
+    },
+    {
+      "path": "_config/compliance/README.md",
+      "bytes": 2623,
+      "sha256": "4e91c8621d6289e5c76f6af84d2f15df139966d4896dbd9e8859b04cb76e9ee6"
+    },
+    {
+      "path": "_config/compliance/states/_template/advertising_interest_marketing.md",
+      "bytes": 4481,
+      "sha256": "534268e8acc775ed7f19ef6746815cfe40c7ad9afd6473a51b7083d353525498"
+    },
+    {
+      "path": "_config/compliance/states/_template/attorney_approved_templates/README.md",
+      "bytes": 3133,
+      "sha256": "cc099fa6a1d16bb95bd7c0301a1ca6d804e9e057f50e24fd637d12ae58d62adb"
+    },
+    {
+      "path": "_config/compliance/states/_template/buyer_disclosures.md",
+      "bytes": 3515,
+      "sha256": "9ca0db4283b1590188f57acbe430cc593570dbdeab9bcdeb7601fb97b0094a3e"
+    },
+    {
+      "path": "_config/compliance/states/_template/certification.example.json",
+      "bytes": 426,
+      "sha256": "e8bb50c2540db2f7f631e7898af57c0b3e0d460cc66dfd31974f5104f09eb38e"
+    },
+    {
+      "path": "_config/compliance/states/_template/certification.schema.json",
+      "bytes": 1474,
+      "sha256": "56f13441e037b8e60eeb0c9d10a90ad53de5cad137ee7125c3b9dc5a4e20406a"
+    },
+    {
+      "path": "_config/compliance/states/_template/contract_policy.md",
+      "bytes": 376,
+      "sha256": "95d6cd4291104066aacf24223ee738c7624032719422bab63356918055c50c5d"
+    },
+    {
+      "path": "_config/compliance/states/_template/distressed_seller_policy.md",
+      "bytes": 286,
+      "sha256": "1861044cc58c8a31f4bf6ff5714923f8288e70461d1aecac161b9a81915e081f"
+    },
+    {
+      "path": "_config/compliance/states/_template/licensing_registration.md",
+      "bytes": 3404,
+      "sha256": "99dff56e6cea616bc00f125b128d961c1c7f256150f48850715ffd187b392386"
+    },
+    {
+      "path": "_config/compliance/states/_template/local_overlays/README.md",
+      "bytes": 2671,
+      "sha256": "640398109c2c9400ad65f7dcc9d943327cdbabcec0b7b9834f969b4871b0345f"
+    },
+    {
+      "path": "_config/compliance/states/_template/market_policy.md",
+      "bytes": 274,
+      "sha256": "1824e3714251ad5ecb87edb4b2cabb4d2a59d13657938c1d6789a4c9d39b57ec"
+    },
+    {
+      "path": "_config/compliance/states/_template/outreach_policy.md",
+      "bytes": 397,
+      "sha256": "8287f8feb4e6375a80b0b58e44c592e58385c27afbbf0695aa2835835843ad5d"
+    },
+    {
+      "path": "_config/compliance/states/_template/privacy_retention_deletion.md",
+      "bytes": 4183,
+      "sha256": "dcec839b6e953ed680cf7c3cffb3cd36405b9fc45037ba50469603f80e3cd5d4"
+    },
+    {
+      "path": "_config/compliance/states/_template/README.md",
+      "bytes": 3505,
+      "sha256": "c25009addf27e1573281a9f61bb61f79eba19a1d824dd61bb8cbd175db5b1a41"
+    },
+    {
+      "path": "_config/compliance/states/_template/recording_transcription.md",
+      "bytes": 3276,
+      "sha256": "1b30b636aa6a955ce4077c8533038d5b2c1e8a8d9d13d0c58baafc9b3d1cb25b"
+    },
+    {
+      "path": "_config/compliance/states/_template/seller_disclosures.md",
+      "bytes": 3789,
+      "sha256": "57ea57a38ea3f386655aeb6b8a9c930e09f6c933b1ad2d8224541aa3140db2ec"
+    },
+    {
+      "path": "_config/compliance/states/_template/title_closing_practice.md",
+      "bytes": 4290,
+      "sha256": "cf9a3d812cc3a3c259d5ffddbf37d0ee8842d5836d9eb407b86d26cc29eae12d"
+    },
+    {
+      "path": "_config/compliance/states/_template/wholesaling_status.md",
+      "bytes": 410,
+      "sha256": "3fc5b2f66bc022cf945074b200962fee1db3327f419e471a54f3f9c91589bdfd"
+    },
+    {
+      "path": "_config/contracts/clause_protection_policy.md",
+      "bytes": 4600,
+      "sha256": "df6a9d7dc2feaf34ec61c2e364789e1d6943a6ad535635fd42314c25480cd8b1"
+    },
+    {
+      "path": "_config/contracts/deal_terms.yaml",
+      "bytes": 4435,
+      "sha256": "6f1518fda9b425f05621e923fb8853b1df35e94f6a3ba183cc88da7bd851d37d"
+    },
+    {
+      "path": "_config/contracts/disclosure_matrix.yaml",
+      "bytes": 6994,
+      "sha256": "621e2767f9849aa03c2dcde0c61aef14309cb64ebe2c82cd7c83e9139c725cc8"
+    },
+    {
+      "path": "_config/contracts/field_map.yaml",
+      "bytes": 9166,
+      "sha256": "e15deabc5a706c8f2952d7d4fdbd1b42b947cbc7ace844ea16b013e3d877de62"
+    },
+    {
+      "path": "_config/contracts/README.md",
+      "bytes": 3185,
+      "sha256": "408e3f160b92512cc881a85d8e0762b991d163b1998353e80dcc966703bb7f2b"
+    },
+    {
+      "path": "_config/data_sources/registry.yaml",
+      "bytes": 4492,
+      "sha256": "a5f38638031ebb4e9aa467666cc986dc4aba7232c01bbe8923d836503b4b67ac"
+    },
+    {
+      "path": "_config/identity.md",
+      "bytes": 443,
+      "sha256": "b06a219a0e228e2c70050cd06de81d1d40ddd247bff068f599a859a31943fcb9"
+    },
+    {
+      "path": "_config/market/README.md",
+      "bytes": 818,
+      "sha256": "2155f18c09567fa1474b4899d710d46b88eca0d2f3623de4498344f66fa1ea94"
+    },
+    {
+      "path": "_config/market/selection_criteria.yaml",
+      "bytes": 984,
+      "sha256": "f20a8380681d983eeb04fbd1b61c3744e7243d5f771cefd179880503534871ed"
+    },
+    {
+      "path": "_config/market/target_market.example.yaml",
+      "bytes": 4648,
+      "sha256": "92878c615a6ce5011d111c9bfe0d7efa51d2896e819da3bec13bbee44be1ce6f"
+    },
+    {
+      "path": "_config/market/target_market.schema.json",
+      "bytes": 4235,
+      "sha256": "67048f60e7d62ca9e47367ff4468331bdde0a23bda2085ef267fa2d56d9c4bee"
+    },
+    {
+      "path": "_config/market/target_market.yaml",
+      "bytes": 4635,
+      "sha256": "b966f20fe4df550e37300c00306c6c965820ef5c51c6dfe1ede8ad9d9b3b273a"
+    },
+    {
+      "path": "_config/outreach/channel_policy.md",
+      "bytes": 5119,
+      "sha256": "2db1d7694173a5e7cb10b83c011702be5585561fe3a983c18088b5651e3302dd"
+    },
+    {
+      "path": "_config/outreach/disclosure_blocks.md",
+      "bytes": 4142,
+      "sha256": "7d56b5f401beb7205eae7e89f78bca007b6ed9b31d3d88ae6de47844aa260317"
+    },
+    {
+      "path": "_config/outreach/README.md",
+      "bytes": 1722,
+      "sha256": "209e0bd796804cb0bfb9a5044b91665e0c5662fa8cf9a1f7de9f957038e1ee0e"
+    },
+    {
+      "path": "_config/outreach/templates/buyer_disposition_notice.template.md",
+      "bytes": 5120,
+      "sha256": "346652cded96233bba12179dba7e635220cb36b36b77b9c26e7d90aa51b7b670"
+    },
+    {
+      "path": "_config/outreach/templates/inbound_reply.template.md",
+      "bytes": 4107,
+      "sha256": "b4794a9c81ac8945346ee802c1678b4813cd785206bb6eca127e5c26e4b167be"
+    },
+    {
+      "path": "_config/outreach/templates/on_market_listing_agent_email.template.md",
+      "bytes": 5308,
+      "sha256": "6b982b2fcd9e38915ba4fd41a1bed054a50db41dcc6a01904cb5988c6694b739"
+    },
+    {
+      "path": "_config/outreach/templates/opt_out_confirmation.template.md",
+      "bytes": 3119,
+      "sha256": "f89d29e11464bb5ecbc192dc2e22f886951805148167590ec2bb6b68cc27e966"
+    },
+    {
+      "path": "_config/outreach/templates/README.md",
+      "bytes": 4014,
+      "sha256": "261e50fb65cd1129ae320a5b92f22c5d6a950e5e6692a773a0651c3654738cf1"
+    },
+    {
+      "path": "_config/README.md",
+      "bytes": 2793,
+      "sha256": "f753c4bd05ce173c9e807433ecdcadcfafe2f1ae95f432c2d08f32e5b4a3647f"
+    },
+    {
+      "path": "_config/risk_appetite.md",
+      "bytes": 958,
+      "sha256": "a8ad6fa45c38984308942e219f37b8adc0f77f6ea228699d1fd1172f2401c382"
+    },
+    {
+      "path": "_config/scoring/buyer_liquidity_model.yaml",
+      "bytes": 3362,
+      "sha256": "67ecfd423789d0ec2373fe46f686f921409d320f27dcdf16c3fd0ffdee9d52a6"
+    },
+    {
+      "path": "_config/scoring/deal_score_model.yaml",
+      "bytes": 9720,
+      "sha256": "43f18b1c4c0ac9fae1481cf9b7f2601d8078923141570d1b51ecc919320665e5"
+    },
+    {
+      "path": "_config/scoring/README.md",
+      "bytes": 2640,
+      "sha256": "b6afd0170c13fabd5c1e2bbbc066d3fad7a7bdeedff7ae89c0534a64a3860a15"
+    },
+    {
+      "path": "_config/security/access_control.md",
+      "bytes": 4855,
+      "sha256": "f3c7357380a4b527fe957b226f974021bcf844666c1ae60f77db5328fed3c48b"
+    },
+    {
+      "path": "_config/security/document_integrity.md",
+      "bytes": 3980,
+      "sha256": "ca8a6a3be6a818d2b3351cb466b3b4a3ea42167a091141e9add2229eac73ee83"
+    },
+    {
+      "path": "_config/security/pii_retention.md",
+      "bytes": 4600,
+      "sha256": "a2123d63aad084897461242d33be924186a79a22c341a3209c14966db02c247c"
+    },
+    {
+      "path": "_config/security/README.md",
+      "bytes": 1726,
+      "sha256": "ffd9a169b7e1bf61c971c9d0151fe12b6e22d5e5c22af72c71597d861a6a0a86"
+    },
+    {
+      "path": "_config/security/wire_and_settlement_controls.md",
+      "bytes": 5309,
+      "sha256": "a6c09b16cd2116abc31a6d780de9d440cb8a97e2f83df1933a99cce98b2d9479"
+    },
+    {
+      "path": "_config/signals/prohibited_features.md",
+      "bytes": 5583,
+      "sha256": "5a8b989a36a12e0360a2fcf8ce989db6d491adea6c30fe3b9d192e03e576b69e"
+    },
+    {
+      "path": "_config/signals/README.md",
+      "bytes": 1931,
+      "sha256": "7c7905c9cc226eb3cee4d4fadfdcc87717bd3ef800b14df4b8aae1000faf882a"
+    },
+    {
+      "path": "_config/signals/signal_taxonomy.yaml",
+      "bytes": 6676,
+      "sha256": "c5ec20401da32377954769d3fe4a749b1d2dfa6446f272dd0ffb8a736bb7caf5"
+    },
+    {
+      "path": "_config/underwriting/comp_policy.md",
+      "bytes": 3428,
+      "sha256": "57cec02ee762cc2d7077a30120537760e26afd7a09eee7da1278015826311b2a"
+    },
+    {
+      "path": "_config/underwriting/comp_policy.yaml",
+      "bytes": 8338,
+      "sha256": "de8db912156c3d4604437f672d6418a7e7b10d6b3abb3ac1d9e7e25a532779e6"
+    },
+    {
+      "path": "_config/underwriting/exit_models.md",
+      "bytes": 5089,
+      "sha256": "a50b2f797ebb8a7f2466200b6de2cab8ecb9cdcff3e71d55759e51a06a344127"
+    },
+    {
+      "path": "_config/underwriting/exit_models.yaml",
+      "bytes": 4082,
+      "sha256": "d144cb90320ccafa35f78985a62eb1c646c0b49b3030fc4a0a7f3e7abd239fdb"
+    },
+    {
+      "path": "_config/underwriting/offer_model.md",
+      "bytes": 6224,
+      "sha256": "bf6748fdcb08cd69af0497594791167b1943d95e1417e56476c8a3e1605fc606"
+    },
+    {
+      "path": "_config/underwriting/offer_model.yaml",
+      "bytes": 12808,
+      "sha256": "54acf65dd228b8f8acfd522ff91cf0dbfcd396feda7fdaf560288c2d17bb4d5a"
+    },
+    {
+      "path": "_config/underwriting/README.md",
+      "bytes": 4841,
+      "sha256": "0fbe346fb6676e879aed610da9b89229ef7ee0914b1068486950d0f3c7da3a6c"
+    },
+    {
+      "path": "_config/underwriting/repair_model.md",
+      "bytes": 3432,
+      "sha256": "56ea350342fbc885633dd6442368668a70263be042b787f6b8fec30be2a470a0"
+    },
+    {
+      "path": "_config/underwriting/repair_model.yaml",
+      "bytes": 8926,
+      "sha256": "6ee8b2f2ec54d26fb8cc8b6e7526fdd150445975eff776696ebdd2e21678c4a2"
+    },
+    {
+      "path": "_config/underwriting/transaction_costs.yaml",
+      "bytes": 3905,
+      "sha256": "a3be2f84fbad4782c9df16f238cd9c0804ebba097b6d01d773f4d509c7f6d7b1"
+    },
+    {
+      "path": "Agentic_Real_Estate_Wholesaling_OS_Blueprint_v2_Apify.md",
+      "bytes": 143398,
+      "sha256": "71ef0ae68cece832ab7586957a05e2f0fdf11c8bed73789926e6db4997c35d0d"
+    },
+    {
+      "path": "app/README.md",
+      "bytes": 3794,
+      "sha256": "83df934d8ba7d261075332f7060f6faba48d98bbf63c38903f4ae7b083e15a02"
+    },
+    {
+      "path": "app/SURFACES.md",
+      "bytes": 8937,
+      "sha256": "66cab57c8e439293800cd69accbf743b191a9a75ad91e10a3aa43ca46c5365c2"
+    },
+    {
+      "path": "CLAUDE.md",
+      "bytes": 5173,
+      "sha256": "54e41df5c7386f7053f4a7c3574fa4bca52862ef7d8306c7d02ee9f0ea0b7734"
+    },
+    {
+      "path": "CONTEXT.md",
+      "bytes": 5000,
+      "sha256": "ac62d5008eb208b9662b9daa2a0b48d04c0c06b2812ba652a9c7349e1a036893"
+    },
+    {
+      "path": "data_model/notes.md",
+      "bytes": 7135,
+      "sha256": "eea62c2cfdeabafbe93c96e4f06d16e8ff1a782ad2ecb39ea54d8eacf693a14b"
+    },
+    {
+      "path": "data_model/README.md",
+      "bytes": 3301,
+      "sha256": "10814239eb6280910734d4889ee9de2e9e289d94ea9e71b69b3daedeb98a3044"
+    },
+    {
+      "path": "data_model/retention.sql",
+      "bytes": 8548,
+      "sha256": "f9a467b16940c202a607e406975fd827ac08f27bd11610490e4fd536fb8b9d91"
+    },
+    {
+      "path": "data_model/rls_policies.sql",
+      "bytes": 11831,
+      "sha256": "1d5c5cff5c5e68afbb795a08f8c1ad2b64a49fdb91c9f57bc014d13e6c6d4e64"
+    },
+    {
+      "path": "data_model/schema.sql",
+      "bytes": 52779,
+      "sha256": "dffd7b19ffebdb7795cbac10425a89a0699216ca9b8f00e823b3bca9ffd70165"
+    },
+    {
+      "path": "docs/ACCEPTANCE.md",
+      "bytes": 12056,
+      "sha256": "73161a108fe04791656784ccb138602019c4bdf1912fe6f376a2b90ff887cc57"
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "bytes": 8263,
+      "sha256": "a548b52b9d8c37672c4829f98352cc55df00f0c55bdad72b374e6720acffb24a"
+    },
+    {
+      "path": "docs/BLUEPRINT_POINTER.md",
+      "bytes": 4860,
+      "sha256": "bd3b56e8f317637488c91c1baf35d5079fdc05caf986547d13480daa7235e77d"
+    },
+    {
+      "path": "docs/FAILURE_MODES.md",
+      "bytes": 9397,
+      "sha256": "7ff036f64fd11f57655f8fb2168334753d0ad303a9f100b9d30365bc665af2ab"
+    },
+    {
+      "path": "docs/METRICS.md",
+      "bytes": 8752,
+      "sha256": "0eac8e56ab6a1fc4fd397bcd514e8c27cf2ba333d4d1dc5a8b9a9305a09d874c"
+    },
+    {
+      "path": "docs/README.md",
+      "bytes": 1657,
+      "sha256": "b6ff8a1177bc92399da1f94a94b8eee255a31ca2a078e0e24cf0e5c5dfbfd5b4"
+    },
+    {
+      "path": "docs/ROLLOUT.md",
+      "bytes": 9920,
+      "sha256": "6feeb701982c8cefe9f8e8c1c89c1dc3e316136ddd18e400f1d8c14c0d9a63d7"
+    },
+    {
+      "path": "docs/STRATEGY_ALIGNMENT.md",
+      "bytes": 16353,
+      "sha256": "8a2c9526008f362d8c30df230a2075145718f7e4cfba3bbdd3b8b69696d5606a"
+    },
+    {
+      "path": "docs/TEAM.md",
+      "bytes": 5661,
+      "sha256": "d58e807e1ef0dc15ab3629ca4655f6f0d73da6323e2e2d48e21914631cb624f2"
+    },
+    {
+      "path": "engine/__init__.py",
+      "bytes": 879,
+      "sha256": "00d9d7e0ba0a4e96671fd71d47ec4bd98f691fef31b6e60cc78afcc35f8e3114"
+    },
+    {
+      "path": "engine/cli.py",
+      "bytes": 11660,
+      "sha256": "8198a16048078b098ae7e98f96a052f481e947a915efb7db7effa136794a613c"
+    },
+    {
+      "path": "engine/compliance/__init__.py",
+      "bytes": 399,
+      "sha256": "9641a26a3f1a209f9e0d4a4036fba231fdb46e112c23530ec5b8887fea4a9e29"
+    },
+    {
+      "path": "engine/compliance/eligibility.py",
+      "bytes": 16670,
+      "sha256": "a5436b31c6a192b4bd8411aa9f1399e79f4f9d3a5cc382b8bc330949d59a24fd"
+    },
+    {
+      "path": "engine/config.py",
+      "bytes": 9181,
+      "sha256": "2017e53b43256ce1313d995d08fa8129b5282163a699ae7af4c4edca080349bd"
+    },
+    {
+      "path": "engine/errors.py",
+      "bytes": 10570,
+      "sha256": "67dc9b2f710c781908f24644d18c0803a525be0fd9e9ea9f9d19e24bd8254a69"
+    },
+    {
+      "path": "engine/policy/__init__.py",
+      "bytes": 923,
+      "sha256": "85e5c82593a7ce90cef7d48bf4d62bb993fc45f8bf2f407b2f8b862c050490dc"
+    },
+    {
+      "path": "engine/policy/events.py",
+      "bytes": 9696,
+      "sha256": "58c16556bb4ed5dcdd00c861895657c62ebe83519eed6be5d57085464436c07b"
+    },
+    {
+      "path": "engine/policy/idempotency.py",
+      "bytes": 11012,
+      "sha256": "874cc2c35e3d49192bca1a760d337844bbccdf113028247739a396a8a0e4322b"
+    },
+    {
+      "path": "engine/policy/market_gate.py",
+      "bytes": 10427,
+      "sha256": "6fb8f3d755f8c1c06280586ce8a5fc7990caa76679c2a72ddd74e08a8e1ed363"
+    },
+    {
+      "path": "engine/policy/source_gate.py",
+      "bytes": 11025,
+      "sha256": "200b7b673b12dea05c01b6cc60df01ea3d98dfd875acee21f4f654d928ee8387"
+    },
+    {
+      "path": "engine/policy/tool_allowlist.py",
+      "bytes": 6989,
+      "sha256": "d81013c3e07b00d770f65c6f05e061132301242dd08f83c1436d09a7e824b9e6"
+    },
+    {
+      "path": "engine/provenance.py",
+      "bytes": 13915,
+      "sha256": "14b2156ef2e262fc42486327ce13c370be9301217d1da7f37bdfa4c0325469b3"
+    },
+    {
+      "path": "engine/README.md",
+      "bytes": 6134,
+      "sha256": "ce06f1fbb697310ff79f568f3d65940f5de9b78e82aecbf89208c40eab8aa6f2"
+    },
+    {
+      "path": "engine/resolution/__init__.py",
+      "bytes": 574,
+      "sha256": "ef3d5c858e27e5a0b22edbd24050fcb6511352cc92595cf22e300d463044def3"
+    },
+    {
+      "path": "engine/resolution/address.py",
+      "bytes": 9697,
+      "sha256": "2781aff9c033a48f44648886435a30d05bf57dbbe93f12396faf7a62a9685803"
+    },
+    {
+      "path": "engine/resolution/entity_resolution.py",
+      "bytes": 21098,
+      "sha256": "bc6eb724acef66fef7dac780b5902cd3db1b9bd4ff4a38a197a1f2c272b64428"
+    },
+    {
+      "path": "engine/scoring/__init__.py",
+      "bytes": 702,
+      "sha256": "e4c226d251bea9f6485fb6390e4fa3258f6ebc0d1d4e9cba04917845d4110393"
+    },
+    {
+      "path": "engine/scoring/buyer_liquidity.py",
+      "bytes": 18900,
+      "sha256": "57beae8df33b7d200582ebf617e66e894a1cedf3050e765aa098077e05923b70"
+    },
+    {
+      "path": "engine/scoring/deal_score.py",
+      "bytes": 22088,
+      "sha256": "ad8fa1121a2822c01e18aa8fee04e3f8d5def625c526d88b6f7934107e443d7b"
+    },
+    {
+      "path": "engine/underwriting/__init__.py",
+      "bytes": 1831,
+      "sha256": "7c8c6f87c739e355acb97fc90ef25893c7b839244eeef52189515684c95389d7"
+    },
+    {
+      "path": "engine/underwriting/comps.py",
+      "bytes": 37013,
+      "sha256": "ce0197c7b1f0290bde531738b9eab66dbb999fae63ca88601b367907ef91723e"
+    },
+    {
+      "path": "engine/underwriting/cost_model.py",
+      "bytes": 8922,
+      "sha256": "b9a32c8da7b36a25edc8facbfc02d1686543af6a5021baacadca1cbe2b100fa8"
+    },
+    {
+      "path": "engine/underwriting/exits.py",
+      "bytes": 36860,
+      "sha256": "33cfb99d7faebc1cbad4d6a662823d94c85c5785092733122817acc8362a0737"
+    },
+    {
+      "path": "engine/underwriting/offer_model.py",
+      "bytes": 21412,
+      "sha256": "f6cd77a8b7bdfe0ec5fc5722684eb2d4e23453c1eb889bfd6813aad780fc77a1"
+    },
+    {
+      "path": "engine/underwriting/repair.py",
+      "bytes": 25756,
+      "sha256": "7e2f4ef17de3bb59a690fce81b632f6c9e0930154551115658f668dd3e852f06"
+    },
+    {
+      "path": "engine/validation/__init__.py",
+      "bytes": 410,
+      "sha256": "dd0a69d68acd4b05ee96aa3ac6ea4b3421b08ee71d7e22acb34eb09362eea4d3"
+    },
+    {
+      "path": "engine/validation/contract_tests.py",
+      "bytes": 14233,
+      "sha256": "d3e92259ada08d8230c5d4b9dfa9a85bf2bd42b74df02c79ff881b55f9fb0e29"
+    },
+    {
+      "path": "engine/validation/schema_validator.py",
+      "bytes": 6004,
+      "sha256": "c20f5872533cde78e40eaa225f6a06fa19c4a73b45f339bb4cd8742b142b90e4"
+    },
+    {
+      "path": "integrations/apify/actor_adapter.py",
+      "bytes": 7886,
+      "sha256": "db14436cf722b5452830674ac6a1262e8053366881ed5e06ebfcf5b2c325ae08"
+    },
+    {
+      "path": "integrations/apify/client.py",
+      "bytes": 10741,
+      "sha256": "995e8e5113776b5110a69e71ed381ababf9ab0e5ce819e7a4e4f860d73c2f34e"
+    },
+    {
+      "path": "integrations/apify/normalize/__init__.py",
+      "bytes": 1871,
+      "sha256": "bf0d84a6596c01edf51af3b9a2cdac6b46bce895bdf9fb5aea647edd6fa4ae1f"
+    },
+    {
+      "path": "integrations/apify/normalize/homes.py",
+      "bytes": 1474,
+      "sha256": "8e1b2c8f0e7f4a52a0e847485e325ae3d1c121e10be18b2639df742b177179b6"
+    },
+    {
+      "path": "integrations/apify/normalize/README.md",
+      "bytes": 2886,
+      "sha256": "4743e33bd2e9d9b2817a34b353fe62c382c40fd03c4336a813c75f832c4362ec"
+    },
+    {
+      "path": "integrations/apify/normalize/redfin.py",
+      "bytes": 1251,
+      "sha256": "0a92e99d5b3a855ecf49e616057c3bd56fd1c57a30d2d38cdd6d79f163e9f7bd"
+    },
+    {
+      "path": "integrations/apify/normalize/zillow.py",
+      "bytes": 1994,
+      "sha256": "25f553b0fefd48dc5add61be17042bdcda95dcdfc035c7fea56338a9530603a7"
+    },
+    {
+      "path": "integrations/apify/README.md",
+      "bytes": 2404,
+      "sha256": "4bde008643da39eb7b0763b24064e5aac0459e2a1be18c7de745885d2eedd000"
+    },
+    {
+      "path": "integrations/apify/requirements.txt",
+      "bytes": 51,
+      "sha256": "4795774ecaa368016e3909c8e58b36228d73919a546745d80f76d59a683c5ab6"
+    },
+    {
+      "path": "integrations/apify/run_task.py",
+      "bytes": 5504,
+      "sha256": "a09ddb4930e68e4230fc58c90ebf6b032dc9b6cd1961186ff1728d7b950eb53e"
+    },
+    {
+      "path": "integrations/apify/webhook_contract.json",
+      "bytes": 1332,
+      "sha256": "835d70e7b5e5604b35cff2fd08c582e43f5b630e8dff88177c7e285b8273aa7c"
+    },
+    {
+      "path": "orchestration/approvals.md",
+      "bytes": 5127,
+      "sha256": "a9b648ce9c7846448614b511a5127c34c01b69e8ebb0d2f6162a977ed1a8c9cd"
+    },
+    {
+      "path": "orchestration/architecture.md",
+      "bytes": 1978,
+      "sha256": "ef8986d5b2e709ae12265b791484c0b0d9418715b47439658d34ac31fa03b0c1"
+    },
+    {
+      "path": "orchestration/event_catalog.md",
+      "bytes": 4998,
+      "sha256": "e096f2594353484c423b07a67aa3031f613ddf4623e577ecfa21d6711eab7842"
+    },
+    {
+      "path": "orchestration/events.yaml",
+      "bytes": 44306,
+      "sha256": "1b63128c46593d563cc57b0b2512ee6ebc39eb5e589e3ec0b7e001bd9c9fe3a8"
+    },
+    {
+      "path": "orchestration/idempotency.md",
+      "bytes": 5732,
+      "sha256": "5587bc2ec9441576a3ebd19cba8b2e4049749806d3135c68d15b358baaa7ff4a"
+    },
+    {
+      "path": "orchestration/temporal_workflow_pseudocode.md",
+      "bytes": 12924,
+      "sha256": "938baa14b9747aa24827791b32ff17fecc1d65274ee677c7a82b3d46f70dadb1"
+    },
+    {
+      "path": "orchestration/tool_allowlist.yaml",
+      "bytes": 12871,
+      "sha256": "25bc6aaab3f0ffae0aad6ec37487c05cfb8cf2e0d0213faef46c14415b0fae14"
+    },
+    {
+      "path": "README.md",
+      "bytes": 6454,
+      "sha256": "66c1571862d69f13295e4e1c9b9f4259e0eb3f646e2182335c9797f750941a8c"
+    },
+    {
+      "path": "requirements.txt",
+      "bytes": 428,
+      "sha256": "c13e3e73dd613bf0b54ba029105b14733f384ec52dac5fea4f91a3bbd7ab9f6f"
+    },
+    {
+      "path": "runs/README.md",
+      "bytes": 189,
+      "sha256": "d19ff384f053b5517594738f563b3f0661d4869f927de62ad53db686625ff73e"
+    },
+    {
+      "path": "setup/market_selection/CONTEXT.md",
+      "bytes": 2886,
+      "sha256": "b56f0bb611dd3f853e5a8af018e46ba81ef35a8e9f4bee83bf0bc23f99cd7b2c"
+    },
+    {
+      "path": "setup/market_selection/deep_research_prompt.md",
+      "bytes": 35307,
+      "sha256": "a343ec0a93aad362d47e8a99d9609ff5dadc05aedbff5492c9d11367766181d1"
+    },
+    {
+      "path": "setup/market_selection/output/.gitkeep",
+      "bytes": 1,
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    {
+      "path": "setup/market_selection/research_brief.template.md",
+      "bytes": 1120,
+      "sha256": "914ca67fbc643883c8b537250b2db3df486c56b87c4fa6c2e027c7ebff9107e6"
+    },
+    {
+      "path": "shared/CANONICAL_SOURCES.md",
+      "bytes": 1782,
+      "sha256": "633a948785d00babcbb0d8adcaea851a67923a611e632074ce1a6b51e9901888"
+    },
+    {
+      "path": "shared/glossary.md",
+      "bytes": 5885,
+      "sha256": "8d20eaada61cac8519e6efc23eef817df1dc0b4970cff5c4f5ef841e2537fe0d"
+    },
+    {
+      "path": "shared/prompts/agent_system_contract.md",
+      "bytes": 4920,
+      "sha256": "cfa27c7e12ea7d0b0baef2e5ebdf5537792e6f18e027960de1a13acc10572f17"
+    },
+    {
+      "path": "shared/prompts/README.md",
+      "bytes": 1544,
+      "sha256": "403fa9f259f33398da331efed881f4476ae141b68f6b70db24990f088681f7f3"
+    },
+    {
+      "path": "shared/prompts/untrusted_content_wrapper.md",
+      "bytes": 3895,
+      "sha256": "ff5fe54cd86cbd0776131add02c6c1606d601c4a14489efb4a6d4cfc5a78b20d"
+    },
+    {
+      "path": "shared/runbooks/apify_actor_failure.md",
+      "bytes": 1216,
+      "sha256": "4ce0772cf1fdc24fbaae712b0582252cb146cfc4f2f795d139502636ee0c5bb5"
+    },
+    {
+      "path": "shared/runbooks/apify_cost_overrun.md",
+      "bytes": 849,
+      "sha256": "4b60f21ee78649935c75811b3d546695e9946c353d934b6a0a60bc39c63efc6f"
+    },
+    {
+      "path": "shared/runbooks/apify_dataset_retention_loss.md",
+      "bytes": 773,
+      "sha256": "d1ca232a9bd5d5ec07e96c86ac08f4e5d092fe3333baedf8ddafd0c7a1f22d75"
+    },
+    {
+      "path": "shared/runbooks/apify_schema_drift.md",
+      "bytes": 911,
+      "sha256": "a9ddede21e5895ea6ebb393f28333e54aa5b246245672b76a1c078bfa54d5058"
+    },
+    {
+      "path": "shared/runbooks/buyer_failure_or_retrade.md",
+      "bytes": 3132,
+      "sha256": "8e0bbee62822c311b327eb27ec79a1bd3b9f88fe75fa5036c1cf114748d9b3d7"
+    },
+    {
+      "path": "shared/runbooks/data_subject_request.md",
+      "bytes": 3545,
+      "sha256": "63f2a606d450def899da2bff1c7f62e162413d01a9b08e1bfff7efbb54f89603"
+    },
+    {
+      "path": "shared/runbooks/duplicate_contact_prevention.md",
+      "bytes": 367,
+      "sha256": "32382b3e9d1137db08ffe3130e567509d55d793a4b15401af22f20ce4ac174d6"
+    },
+    {
+      "path": "shared/runbooks/inspection_window_expiry.md",
+      "bytes": 3549,
+      "sha256": "88a7f2b2900575c663f308378a5e75d3e04dca491583abdb3c6881cffa5356c5"
+    },
+    {
+      "path": "shared/runbooks/market_suspension.md",
+      "bytes": 3553,
+      "sha256": "2ec920d6ce7c4ace0f994783674d75a23a49ae1f818f1cb463d2ccfe45d55c68"
+    },
+    {
+      "path": "shared/runbooks/missed_deadline.md",
+      "bytes": 2313,
+      "sha256": "6a1710b5cbe1cfcf187f72c98089d4cf3db7530caca0911a42b4048fa81ad4d9"
+    },
+    {
+      "path": "shared/runbooks/model_regression.md",
+      "bytes": 3798,
+      "sha256": "10339c41065527d5ab892bcdc9852fff956820e798ef0519eb3d3bfd69d9af22"
+    },
+    {
+      "path": "shared/runbooks/opt_out_handling.md",
+      "bytes": 3356,
+      "sha256": "2bb81960703c25dce88299056bf7db985b3c2a305d11faed9fa5f78dd6c90e9c"
+    },
+    {
+      "path": "shared/runbooks/policy_expiry.md",
+      "bytes": 252,
+      "sha256": "2d104a99588999e9c8d829cda83669d34c5510b4bff6fab8b2ded5962b32d2dd"
+    },
+    {
+      "path": "shared/runbooks/prompt_injection.md",
+      "bytes": 376,
+      "sha256": "3c38b8b027998291ca4d9f08b2090f8e93e32b0c4d4a1bc515adeb1230349102"
+    },
+    {
+      "path": "shared/runbooks/provider_outage.md",
+      "bytes": 296,
+      "sha256": "8b4ed277362c192ea91307709bddd3bebda12eb8d0b691f9e23c280add61e6c6"
+    },
+    {
+      "path": "shared/runbooks/README.md",
+      "bytes": 2550,
+      "sha256": "251a3e6a6a267399e67bfa26eba65d0dc5c39c99ed67f35ba2db98e260f76f2d"
+    },
+    {
+      "path": "shared/runbooks/security_incident.md",
+      "bytes": 3817,
+      "sha256": "7e3ab0e3575f412462c17b4c0f10eba30991ef50596d199c87b75dd0c1f88d3c"
+    },
+    {
+      "path": "shared/runbooks/source_terms_change.md",
+      "bytes": 862,
+      "sha256": "832b44b29fe8af6bead3ac6472933805d424288c0d637175d69cd313868aea4c"
+    },
+    {
+      "path": "shared/runbooks/title_defect.md",
+      "bytes": 2758,
+      "sha256": "edfba06d7e3b07f1a3c98d29180146c04d5bbe7918faa8d84454c88d0c01b6c5"
+    },
+    {
+      "path": "shared/runbooks/unknown_actor_discovery.md",
+      "bytes": 1007,
+      "sha256": "b061825c94f0e691117972919fcb857aa50fc34b3681c5cfdf707c308d233feb"
+    },
+    {
+      "path": "shared/runbooks/wire_fraud.md",
+      "bytes": 329,
+      "sha256": "fcf8d37eeb2af9f5d849a579c11bb99a8a1b77b44dffae4c4243b37223b90f77"
+    },
+    {
+      "path": "shared/schemas/actor_registry.schema.json",
+      "bytes": 1265,
+      "sha256": "51d2512da45b940aea29fdd55eacecba99c863947528a082b42240e7087d2724"
+    },
+    {
+      "path": "shared/schemas/apify_run_manifest.schema.json",
+      "bytes": 2148,
+      "sha256": "6ce36d724454bf537916f40df7284a3a2dac92d196d943829f6c7929e638dfa4"
+    },
+    {
+      "path": "shared/schemas/approval.schema.json",
+      "bytes": 819,
+      "sha256": "bc01524ba5b5457c9ccc37a2db44cd8a540eda5df0f3864b15de3e086f7455e9"
+    },
+    {
+      "path": "shared/schemas/audit_event.schema.json",
+      "bytes": 4978,
+      "sha256": "4ef5147fd01957966741fd317346f189e6961d87be2bbb8dba12caff4aa49950"
+    },
+    {
+      "path": "shared/schemas/buy_box.schema.json",
+      "bytes": 4287,
+      "sha256": "ebe1adb9cd3f06005193e878420cc69f470bc33518ac2abdea25cb43ef4ba90a"
+    },
+    {
+      "path": "shared/schemas/buyer_liquidity_snapshot.schema.json",
+      "bytes": 3957,
+      "sha256": "749b6bb54896a3fa85cfeb9ab73397a4e429a78d6cf6bc9b6da0c7efd679888b"
+    },
+    {
+      "path": "shared/schemas/buyer_profile.schema.json",
+      "bytes": 6477,
+      "sha256": "d8a7321374831ec2a610674eb76a3e4ef03023f52db7671ca1b7a2b6be5e7086"
+    },
+    {
+      "path": "shared/schemas/canonical_property.schema.json",
+      "bytes": 7741,
+      "sha256": "f9da87c91fceebeedce2ba87f9eb7552cc298303de1d1acf053a081d5a7e4cc3"
+    },
+    {
+      "path": "shared/schemas/comp_set.schema.json",
+      "bytes": 7425,
+      "sha256": "e7b2b5c8fc4d70d33a68fbffd4c57b1927a6ca2c9c6f6a62924eb37a6cfe73e1"
+    },
+    {
+      "path": "shared/schemas/compliance_decision.schema.json",
+      "bytes": 1133,
+      "sha256": "2297871bcc283550168d039f76c3c2c590f69af2902c9188dc736b3006a68990"
+    },
+    {
+      "path": "shared/schemas/conversation.schema.json",
+      "bytes": 6001,
+      "sha256": "5af0fd4146fdc0d6868e63edfeecd7ba73fbc9402f44c5f0307ff7730488c290"
+    },
+    {
+      "path": "shared/schemas/deal_manifest.schema.json",
+      "bytes": 870,
+      "sha256": "45d0419b12c0bcb86665c56320137b5b2b732398922b55e025c3363250775daf"
+    },
+    {
+      "path": "shared/schemas/deal_score.schema.json",
+      "bytes": 4081,
+      "sha256": "91dd70fa5d5482ab36275f45ed1bdcd290a84226cd26c808e94dc1cecf3e4b60"
+    },
+    {
+      "path": "shared/schemas/disposition.schema.json",
+      "bytes": 6827,
+      "sha256": "ff856a281f80c1291b2fd53dcb45379cfd3493ceb1648a0b9f604886bd6cf2c7"
+    },
+    {
+      "path": "shared/schemas/due_diligence.schema.json",
+      "bytes": 5774,
+      "sha256": "c54b5991831702a8a64abdc75416ee92213fba4f0d0239249e5c4db3bed792ab"
+    },
+    {
+      "path": "shared/schemas/entity_resolution.schema.json",
+      "bytes": 3715,
+      "sha256": "dfb323cb611271249cea26174bcfb125be31474297171660118b065c0ffde9e6"
+    },
+    {
+      "path": "shared/schemas/event_envelope.schema.json",
+      "bytes": 3885,
+      "sha256": "1665b8e0cce65097c4e762d4f1b4cf6ff3ed5fa303ec37aeb22db6a2e58b410c"
+    },
+    {
+      "path": "shared/schemas/executed_contract_manifest.schema.json",
+      "bytes": 8221,
+      "sha256": "019bc977668b38e8c0e3555679acfa154a7ca62108197d77587ac94d06119f6e"
+    },
+    {
+      "path": "shared/schemas/exit_analysis.schema.json",
+      "bytes": 10472,
+      "sha256": "c7f31d4325a31e20acae4bc26f2a94a2bcafe43349888a823586d8dd4ae015fe"
+    },
+    {
+      "path": "shared/schemas/field_provenance.schema.json",
+      "bytes": 3907,
+      "sha256": "091007d3484cd71af19a09103a220a8f7722cf2ad1be06e1eeb4c293557f885c"
+    },
+    {
+      "path": "shared/schemas/market_configuration.schema.json",
+      "bytes": 4235,
+      "sha256": "67048f60e7d62ca9e47367ff4468331bdde0a23bda2085ef267fa2d56d9c4bee"
+    },
+    {
+      "path": "shared/schemas/offer_packet.schema.json",
+      "bytes": 7339,
+      "sha256": "18a101de4daf4d7649214063ebee97dcdc610d869c0512642a4aee4678d57ae0"
+    },
+    {
+      "path": "shared/schemas/outreach_plan.schema.json",
+      "bytes": 4842,
+      "sha256": "2e24bbf2e903ad58730a6e1b3c6a09dc294efed66e165dc11334f0e3c60b8652"
+    },
+    {
+      "path": "shared/schemas/postmortem.schema.json",
+      "bytes": 8150,
+      "sha256": "9a9ce13e0d951627ec6e88d53370036d3b0af179ab8de43bf8b8a14acfaf40a5"
+    },
+    {
+      "path": "shared/schemas/README.md",
+      "bytes": 2847,
+      "sha256": "32aac4a7cb24639baa0aaeaa6b83ab2e5bcbfce7d4ff9d8e0ce67e5032319560"
+    },
+    {
+      "path": "shared/schemas/repair_estimate.schema.json",
+      "bytes": 6914,
+      "sha256": "564839eb83b55e2672821bb1fc183e97c837bff96d602d6a997ceb463c16cc55"
+    },
+    {
+      "path": "shared/schemas/settlement_reconciliation.schema.json",
+      "bytes": 7592,
+      "sha256": "cf45abbb3766720a1e81b0830e0df6078223f84db805cbb67dced82ce7f2e17e"
+    },
+    {
+      "path": "shared/schemas/signal_assessment.schema.json",
+      "bytes": 4344,
+      "sha256": "3652d089013d53abea6e76805710af99b75cfc2396ed446ff8b4e1a01ab51b39"
+    },
+    {
+      "path": "shared/schemas/source_record.schema.json",
+      "bytes": 1779,
+      "sha256": "15ff4a3b21b6e38de6760a7b21cc9825f5a4e915e1a79c61fc5164c57ac0d4c1"
+    },
+    {
+      "path": "shared/schemas/stage_result.schema.json",
+      "bytes": 1188,
+      "sha256": "b26240755cb94113bdef9a76135430417ebfa94e921e37877c4a0797e439e920"
+    },
+    {
+      "path": "shared/schemas/underwriting.schema.json",
+      "bytes": 933,
+      "sha256": "bb61757b8c7839432981a9234c33a3e9677266d13ece8bea7bcd9c7afa804221"
+    },
+    {
+      "path": "shared/schemas/verified_deal_facts.schema.json",
+      "bytes": 6197,
+      "sha256": "36befc7c94013401800ffe8ee149d1edd04a1e64eac785fcd222e91ed5d10db0"
+    },
+    {
+      "path": "shared/taxonomies/deal_state_machine.md",
+      "bytes": 4964,
+      "sha256": "af0730caa689f05a8ed0923371df6a628a0863686e38102f93be0643b4b0d6f9"
+    },
+    {
+      "path": "shared/taxonomies/listing_status_map.yaml",
+      "bytes": 4060,
+      "sha256": "77c45da686ab5f6fa365ee0f88772d5f23270e9aaa869576148457affc2993f0"
+    },
+    {
+      "path": "shared/taxonomies/property_types.yaml",
+      "bytes": 5162,
+      "sha256": "ab211b2dd2694825902707a7c1c083581fd470b9d36c65f9c2386b4f4d79650f"
+    },
+    {
+      "path": "shared/taxonomies/README.md",
+      "bytes": 1377,
+      "sha256": "44f2279d1460d475db990a3dafc72f8bc281f45852244897bc8000148fbf9714"
+    },
+    {
+      "path": "shared/taxonomies/reason_codes.md",
+      "bytes": 15057,
+      "sha256": "69a1aa070b60da216fc9f928d1afcf66e49b6352b8b0d65b993b37dbab943cac"
+    },
+    {
+      "path": "shared/taxonomies/roles_and_permissions.md",
+      "bytes": 5966,
+      "sha256": "2402f08d5b1103b344578cbc98821203447747ef9452349dda44291aa7ad769b"
+    },
+    {
+      "path": "shared/taxonomies/statuses.md",
+      "bytes": 1150,
+      "sha256": "6a9c80590f058f271f472ca06e50af4e0c8cb51482fba6e24f878fcecb4c051f"
+    },
+    {
+      "path": "stages/00_market_activation/CONTEXT.md",
+      "bytes": 5770,
+      "sha256": "941bfdb8e0143083a541a700afb860397944e1194c1f44e2f17576250dbcdb29"
+    },
+    {
+      "path": "stages/00_market_activation/output/.gitkeep",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stages/00_market_activation/references/README.md",
+      "bytes": 2397,
+      "sha256": "5b1ce12e8fc7567ddf7fe91ec08bd974fc3ae763e9f6e542a7289910af8811d3"
+    },
+    {
+      "path": "stages/01_source_ingestion/CONTEXT.md",
+      "bytes": 6416,
+      "sha256": "7a21cf5bdfc421b1131433f6cf55bd025e5ff2bc75940482872242b7ec2c2119"
+    },
+    {
+      "path": "stages/01_source_ingestion/output/.gitkeep",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stages/01_source_ingestion/references/README.md",
+      "bytes": 1920,
+      "sha256": "d2fd4e337e0d4e2d389ae69237b5b9618c46564b5c20cb5dbdb9ace0849be052"
+    },
+    {
+      "path": "stages/02_normalize_and_resolve/CONTEXT.md",
+      "bytes": 3960,
+      "sha256": "c1dedb3a2317746c46d844178d91fe6ec9e4a6b5792cccc44cbd9c813f4b5730"
+    },
+    {
+      "path": "stages/02_normalize_and_resolve/output/.gitkeep",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stages/02_normalize_and_resolve/references/README.md",
+      "bytes": 1665,
+      "sha256": "359bee2662d04bf731dc222e0878b1f626f22a54fa0cb52064808f5eff637223"
+    },
+    {
+      "path": "stages/03_property_owner_enrichment/CONTEXT.md",
+      "bytes": 3265,
+      "sha256": "11472e8a60cb9938dae03e3b1fd42521fde52a15bd5837bc1ea366ce27fc76f4"
+    },
+    {
+      "path": "stages/03_property_owner_enrichment/output/.gitkeep",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stages/03_property_owner_enrichment/references/README.md",
+      "bytes": 1552,
+      "sha256": "66c926924513d1a1f73c24e23e83dc954501e756f478644b572d7b80fd10c337"
+    },
+    {
+      "path": "stages/04_signal_extraction/CONTEXT.md",
+      "bytes": 3096,
+      "sha256": "b67dc7a872d0fc872583ddbaeae81a3a831b4c7bd559b488e713b2e0aa305e42"
+    },
+    {
+      "path": "stages/04_signal_extraction/output/.gitkeep",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stages/04_signal_extraction/references/README.md",
+      "bytes": 1578,
+      "sha256": "03d23cdce3ff8974b57b0b9cb6d7e1dc0082ac86f090e17433c4b2705cf6a755"
+    },
+    {
+      "path": "stages/05_preliminary_underwriting/CONTEXT.md",
+      "bytes": 5349,
+      "sha256": "cb7330304b6220b33f776de4afeb2cbe7bade5bfac18c53c93e4c1fb6c6c411c"
+    },
+    {
+      "path": "stages/05_preliminary_underwriting/output/.gitkeep",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stages/05_preliminary_underwriting/references/README.md",
+      "bytes": 1497,
+      "sha256": "745b9e807a7ddf90852dad80a6a6598fdd8e76c2281a082a31b0d489251a4b13"
+    },
+    {
+      "path": "stages/06_deal_liquidity_scoring/CONTEXT.md",
+      "bytes": 2965,
+      "sha256": "2049ee82b8fe6b7bcd5c03ea9c84c9bbbdb0ec6ab2b1192d1a3fc58d7c21aa37"
+    },
+    {
+      "path": "stages/06_deal_liquidity_scoring/output/.gitkeep",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stages/06_deal_liquidity_scoring/references/README.md",
+      "bytes": 1331,
+      "sha256": "ef66011913084532d4864ae028f789b021eefe60dcc435fdce91cb8d9c277b91"
+    },
+    {
+      "path": "stages/07_contact_eligibility_compliance/CONTEXT.md",
+      "bytes": 3183,
+      "sha256": "afb6d240023cb84fb834809518e5090ce718e20b74e7cae55d20418b70f09dc7"
+    },
+    {
+      "path": "stages/07_contact_eligibility_compliance/output/.gitkeep",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stages/07_contact_eligibility_compliance/references/README.md",
+      "bytes": 1495,
+      "sha256": "1c77d3a3f501b9b025af7d1f9849548ffa9dbf0751b3aa1a45c6194cb8267084"
+    },
+    {
+      "path": "stages/08_outreach_planning/CONTEXT.md",
+      "bytes": 3279,
+      "sha256": "7c56207b152b39d4aa37150d415c7fe3b2f3bd64e4e2a82561240cfe861d7bb4"
+    },
+    {
+      "path": "stages/08_outreach_planning/output/.gitkeep",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stages/08_outreach_planning/references/README.md",
+      "bytes": 1473,
+      "sha256": "9d8b620b19a8d099aa85c3de96c9b6ae953ea5c6e17b91616a952bfe7c46729c"
+    },
+    {
+      "path": "stages/09_conversation_intake/CONTEXT.md",
+      "bytes": 4205,
+      "sha256": "fc0a11ee56b152e868926eb3830a73184b98f41508461e9fcb4104a817da47e0"
+    },
+    {
+      "path": "stages/09_conversation_intake/output/.gitkeep",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stages/09_conversation_intake/references/README.md",
+      "bytes": 1578,
+      "sha256": "e947b07962f352958c88073308b4d95af2a2edaeeb273645f0082dc9437edbc4"
+    },
+    {
+      "path": "stages/10_seller_property_verification/CONTEXT.md",
+      "bytes": 3124,
+      "sha256": "f3a45f19c5449cbdc08a330469f252d778757757fa5464a39d425100eff1a789"
+    },
+    {
+      "path": "stages/10_seller_property_verification/output/.gitkeep",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stages/10_seller_property_verification/references/README.md",
+      "bytes": 1795,
+      "sha256": "c76456d940fc6da7a40120a7649f8758723503c297accd556bba7f0feb4745df"
+    },
+    {
+      "path": "stages/11_final_underwriting_offer_strategy/CONTEXT.md",
+      "bytes": 5276,
+      "sha256": "1ce85c71c99d06078abd4d186e3af65010f6f20cec944678eeece04c0e0fc289"
+    },
+    {
+      "path": "stages/11_final_underwriting_offer_strategy/output/.gitkeep",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stages/11_final_underwriting_offer_strategy/references/README.md",
+      "bytes": 1463,
+      "sha256": "6e3faf7e1d48975db5b7e2c217f4ec3c3864352c37bd7b341645662a7ae63ebd"
+    },
+    {
+      "path": "stages/12_offer_approval_delivery/CONTEXT.md",
+      "bytes": 3077,
+      "sha256": "bc05cd381bf49e0c3458fabd226f41c756d0237fe8dbb038faa43cf9473a759d"
+    },
+    {
+      "path": "stages/12_offer_approval_delivery/output/.gitkeep",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stages/12_offer_approval_delivery/references/README.md",
+      "bytes": 1355,
+      "sha256": "f9da28b76f61a48312eaa02e809b538018ba1f250e5e26890ab421f074591d58"
+    },
+    {
+      "path": "stages/13_contract_execution_intake/CONTEXT.md",
+      "bytes": 3901,
+      "sha256": "02bc06c6b7477af447d1b652613419a6f6f80ea732db0bfd77f0a59cac949fea"
+    },
+    {
+      "path": "stages/13_contract_execution_intake/output/.gitkeep",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stages/13_contract_execution_intake/references/README.md",
+      "bytes": 1619,
+      "sha256": "86031b4e71430bcb58fb96f1a317f22f0709e91855c86c4c9bd0ce7fc4dd335d"
+    },
+    {
+      "path": "stages/14_due_diligence_title/CONTEXT.md",
+      "bytes": 3131,
+      "sha256": "ecf40bfb68da6cb46a91555c2b8faa977ff71d09a765d54e97974a24b3efd27a"
+    },
+    {
+      "path": "stages/14_due_diligence_title/output/.gitkeep",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stages/14_due_diligence_title/references/README.md",
+      "bytes": 1458,
+      "sha256": "9e717a17dfad6762218198553b3ed1241ae22fce86d08b4ba0f2ef83f8e1a9f2"
+    },
+    {
+      "path": "stages/15_buyer_matching/CONTEXT.md",
+      "bytes": 3105,
+      "sha256": "7e1cbdab523fdf364a5477c6fd0a9f038fa96f01400300db2aac7a56c1c2e12c"
+    },
+    {
+      "path": "stages/15_buyer_matching/output/.gitkeep",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stages/15_buyer_matching/references/README.md",
+      "bytes": 1430,
+      "sha256": "75ad2da72b83830e9d969242e32e98b9f41fb81829b256045830cadad10c459d"
+    },
+    {
+      "path": "stages/16_disposition_offer_collection/CONTEXT.md",
+      "bytes": 3819,
+      "sha256": "4447dc2516c5db90fb0b72e6298adb7ef70c333a2f0f411bac4010b1b59b6385"
+    },
+    {
+      "path": "stages/16_disposition_offer_collection/output/.gitkeep",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stages/16_disposition_offer_collection/references/README.md",
+      "bytes": 1586,
+      "sha256": "325f0e7f9755727c02247fb6a14551c2815450527518459235d05816630860bf"
+    },
+    {
+      "path": "stages/17_closing_transaction_coordination/CONTEXT.md",
+      "bytes": 3370,
+      "sha256": "95c86a7a3432f57f6ee447dc6e4c5d16e73c71e0d7dfa45cfca630925487a1a9"
+    },
+    {
+      "path": "stages/17_closing_transaction_coordination/output/.gitkeep",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stages/17_closing_transaction_coordination/references/README.md",
+      "bytes": 1713,
+      "sha256": "9bc0db636827ee37b00ee117ab27206bfc76b7b3ca1283cdcedec904d8b33ae7"
+    },
+    {
+      "path": "stages/18_reconciliation_postmortem/CONTEXT.md",
+      "bytes": 3188,
+      "sha256": "e9117188dd2095553c75c38d654676a8c935fff71d9c8875a223a5225081651f"
+    },
+    {
+      "path": "stages/18_reconciliation_postmortem/output/.gitkeep",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stages/18_reconciliation_postmortem/references/README.md",
+      "bytes": 1699,
+      "sha256": "1f7688d2cbe2b540723e94605d2de0d33e8bec497bee8725df5f7f8529fba1cc"
+    },
+    {
+      "path": "tests/conftest.py",
+      "bytes": 3963,
+      "sha256": "cf952e7ebaf0df5e3541db0eee57391df5ef7f7cefa1be216268f2180aa6ff87"
+    },
+    {
+      "path": "tests/contracts/apify_contract_test_plan.md",
+      "bytes": 1462,
+      "sha256": "d2514b18920d0977613daa8d144c1dfc5b36a478b40d1c9ea997cfa001113be3"
+    },
+    {
+      "path": "tests/fixtures/apify/README.md",
+      "bytes": 2476,
+      "sha256": "efe65f21f6f8b8e90c75a71c73c9a75eb6c5ea3f3530e10e94fcc7e542839bed"
+    },
+    {
+      "path": "tests/fixtures/apify/redfin_active/field_contract.json",
+      "bytes": 2112,
+      "sha256": "1fd3af977c2b355f8753eae52d93d5e07afcce9efb48007d722296efdf23e5d4"
+    },
+    {
+      "path": "tests/fixtures/apify/redfin_active/raw_sample.json",
+      "bytes": 4980,
+      "sha256": "f94d07cf5be9474cc855d37348a3c0933e33197377d807231724b665c77c25bd"
+    },
+    {
+      "path": "tests/fixtures/golden_deals/scenarios.json",
+      "bytes": 12893,
+      "sha256": "e2fff77aedc3526477dd3c0cc37467223a480ec8498865151c77c3d7e043c750"
+    },
+    {
+      "path": "tests/README.md",
+      "bytes": 5953,
+      "sha256": "a9ff0bf8b3363c472de6db33da28938e949952138df489e30a2c0764711c12f2"
+    },
+    {
+      "path": "tests/test_apify_adapter.py",
+      "bytes": 13580,
+      "sha256": "3955c5abb2e11d9d3c19e2e6d27ef2cc71ba900b1ac121cf9ab878ac70f47a30"
+    },
+    {
+      "path": "tests/test_contract_tests.py",
+      "bytes": 7801,
+      "sha256": "309d7a50e0a94bc898e3a76a8a4e0833d883b9828b02764c3e4b93214b19ad28"
+    },
+    {
+      "path": "tests/test_documentation_links.py",
+      "bytes": 7208,
+      "sha256": "b78de3f3c971c45a72a044c957ec9735d50d2f41737ec38b5fcb1ba9aff1d24c"
+    },
+    {
+      "path": "tests/test_eligibility.py",
+      "bytes": 16463,
+      "sha256": "51a7c3ea5ddef3da18f6f94e6c3fa2e874ef08ed8b60c2da32c166f04c230ac7"
+    },
+    {
+      "path": "tests/test_golden_deals.py",
+      "bytes": 14292,
+      "sha256": "d52b3c13f3f1c7de6d62c3bb759a20d3fe27394294ce13f82f876eb2dc323f6a"
+    },
+    {
+      "path": "tests/test_idempotency.py",
+      "bytes": 12634,
+      "sha256": "ab8ec7f2a11e8ee5b778e5fb4c33e4c1261f04b354b7b2aa17c11692deccc56c"
+    },
+    {
+      "path": "tests/test_offer_model.py",
+      "bytes": 16518,
+      "sha256": "37478b1838e54180f7606199d21980e5f14d2de0c70900d67be5eb108a0bc13c"
+    },
+    {
+      "path": "tests/test_orchestration.py",
+      "bytes": 8407,
+      "sha256": "e689ceb590fb3fc99658c96f927b4ac8321199b230c9ac9e03ccc0cb44a4d7dd"
+    },
+    {
+      "path": "tests/test_policy_gates.py",
+      "bytes": 15319,
+      "sha256": "f979c42616ac197d9a31449861fd05a6a2cab2fcad5a8b75bbd1ee6c41d4de49"
+    },
+    {
+      "path": "tests/test_properties.py",
+      "bytes": 24765,
+      "sha256": "a05544502da657c41f08c129fba91d71211ac7897901e5b137e0c0fc336ccffd"
+    },
+    {
+      "path": "tests/test_provenance.py",
+      "bytes": 10049,
+      "sha256": "808830a14ad49df10a715019d33a6ca791e1fa1f4109de754aa1ef061f0fe25a"
+    },
+    {
+      "path": "tests/test_resolution.py",
+      "bytes": 15943,
+      "sha256": "0b2fa16f95bee356519c0b5a740e8e76ef228bf01e79ddf1a37d4e5c6829044a"
+    },
+    {
+      "path": "tests/test_schemas.py",
+      "bytes": 12778,
+      "sha256": "6f7636d479b7e9e788d76f70f4d752c175df314f2dec174f5b95fd95b2d11d38"
+    },
+    {
+      "path": "tests/test_scoring.py",
+      "bytes": 21625,
+      "sha256": "b8f480b428b38d257bd2907cd347982a68954cc60f349967c0b74a7073e159a1"
+    },
+    {
+      "path": "tests/test_sparse_data_flow.py",
+      "bytes": 10920,
+      "sha256": "28d79aa8118299229a7795160c7e6484ff934a92854c827427f615282301af26"
+    },
+    {
+      "path": "tests/test_strategy_alignment.py",
+      "bytes": 10970,
+      "sha256": "f0f1f5afd9de6cee36c5c9ed2f5f0a9399e173a5162e38e41b970c1c68f37baf"
+    },
+    {
+      "path": "tests/test_underwriting.py",
+      "bytes": 30306,
+      "sha256": "d6285a724cb0266c93fdef01de31e3897613448128ef173c59e9f74351fcae50"
+    },
+    {
+      "path": "tests/test_workspace_integrity.py",
+      "bytes": 12235,
+      "sha256": "f09b920f6b4c5032f55292d979382b5a1eea6a5e7fe805c28b7a76d8ee9fe7ce"
+    },
+    {
+      "path": "Wholesale Real Estate Strategy.md",
+      "bytes": 82002,
+      "sha256": "d3255f003df96e64e6a4e3230836470b8c0092115fb252da6a64ed02f57fe3f9"
+    }
+  ]
+}

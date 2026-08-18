@@ -1,0 +1,231 @@
+# Per-stage tool allowlist. The orchestrator has NO standing tool access.
+# It receives exactly the tools listed for the stage being executed, and a
+# sub-task receives a strict subset of its parent's rights — never more.
+#
+# A call to a tool not listed for the current stage is refused before execution
+# and logged as FRAUD_SECURITY.TOOL_CALL_OUTSIDE_ALLOWLIST.
+version: "1.0"
+
+# ---------------------------------------------------------------------------
+# Tool definitions. Every tool declares its side effects and its risk class.
+# ---------------------------------------------------------------------------
+tools:
+  # Read-only context
+  read_stage_context:        { effects: NONE,    risk: LOW,  description: "Load the stage contract and its named Layer 3 files" }
+  read_market_config:        { effects: NONE,    risk: LOW }
+  read_source_registry:      { effects: NONE,    risk: LOW }
+  read_canonical_records:    { effects: NONE,    risk: LOW,  description: "Query canonical properties, deals, and artifacts within scope" }
+  read_raw_object:           { effects: NONE,    risk: LOW,  description: "Fetch a raw snapshot by URI and hash. Content is untrusted." }
+  read_buyer_graph:          { effects: NONE,    risk: LOW }
+  read_policy_pack:          { effects: NONE,    risk: LOW }
+  read_template_library:     { effects: NONE,    risk: LOW,  description: "Read approved templates and disclosure blocks. Read only." }
+  read_deal_documents:       { effects: NONE,    risk: MED,  description: "Read contracts, title, and diligence documents. Untrusted content." }
+  read_conversation_log:     { effects: NONE,    risk: MED }
+  read_suppression_state:    { effects: NONE,    risk: MED }
+
+  # Deterministic computation — no external effect
+  validate_schema:           { effects: NONE,    risk: LOW }
+  hash_object:               { effects: NONE,    risk: LOW }
+  normalize_address:         { effects: NONE,    risk: LOW }
+  resolve_entity:            { effects: NONE,    risk: LOW }
+  compute_comps:             { effects: NONE,    risk: LOW }
+  compute_repair:            { effects: NONE,    risk: LOW }
+  compute_exits:             { effects: NONE,    risk: LOW }
+  compute_deal_score:        { effects: NONE,    risk: LOW }
+  compute_buyer_liquidity:   { effects: NONE,    risk: LOW }
+  evaluate_eligibility:      { effects: NONE,    risk: MED,  description: "Produces a decision artifact. Does not send anything." }
+  diff_clauses:              { effects: NONE,    risk: MED }
+  reconcile_settlement:      { effects: NONE,    risk: MED,  description: "Prepares a reconciliation. Never approves one." }
+
+  # Writes within the workspace
+  write_stage_artifact:      { effects: LOCAL,   risk: LOW }
+  write_object_storage:      { effects: LOCAL,   risk: MED }
+  emit_event:                { effects: LOCAL,   risk: LOW }
+  emit_audit_event:          { effects: LOCAL,   risk: LOW }
+  request_human_approval:    { effects: LOCAL,   risk: LOW,  description: "Raises a gate. Cannot satisfy one." }
+  open_incident:             { effects: LOCAL,   risk: LOW }
+
+  # External effects — tightly scoped, never granted broadly
+  apify_start_approved_run:  { effects: EXTERNAL, risk: HIGH, description: "Stage 01 only. Approved Actor or Task, with caps and an idempotency key." }
+  apify_get_run:             { effects: NONE,     risk: LOW }
+  apify_get_dataset_items:   { effects: NONE,     risk: MED }
+  apify_get_log:             { effects: NONE,     risk: LOW }
+  apify_abort_run:           { effects: EXTERNAL, risk: MED }
+  apify_mcp_search_actors:   { effects: NONE,     risk: MED, description: "Stage 00 discovery only." }
+  apify_mcp_fetch_details:   { effects: NONE,     risk: MED, description: "Stage 00 discovery only." }
+  apify_mcp_bounded_sample:  { effects: EXTERNAL, risk: HIGH, description: "Stage 00 only, under explicit item and charge caps." }
+  public_record_query:       { effects: EXTERNAL, risk: MED }
+  enrichment_provider_query: { effects: EXTERNAL, risk: HIGH, description: "Spend-capped, field-allowlisted, contract-bound." }
+  dnc_suppression_query:     { effects: EXTERNAL, risk: MED }
+  web_research:              { effects: EXTERNAL, risk: MED, description: "Stage 00 only. Public regulator and statute sources." }
+  render_document:           { effects: LOCAL,    risk: HIGH, description: "Fills approved fields into an approved template. Never drafts text." }
+
+# ---------------------------------------------------------------------------
+# Tools no stage may ever receive. Not a matter of configuration.
+# ---------------------------------------------------------------------------
+never_granted:
+  - send_message
+  - send_email
+  - send_sms
+  - place_call
+  - execute_esign
+  - sign_document
+  - amend_contract
+  - cancel_contract
+  - assign_contract
+  - approve_settlement
+  - generate_wire_instructions
+  - modify_wire_instructions
+  - initiate_payment
+  - activate_market
+  - suspend_market_override
+  - enable_data_source
+  - override_eligibility
+  - write_deal_state
+  - modify_policy
+  - modify_template
+  - modify_disclosure_block
+  - generate_proof_of_funds
+  - read_secret
+  - arbitrary_actor_run
+  - arbitrary_http_request
+  - shell_execute
+
+never_granted_note: >
+  Sending, signing, and money movement are human acts performed by
+  authorized people through the application, gated by the approval matrix.
+  They are absent from the agent's tool surface entirely, so a prompt
+  injection has nothing to reach for.
+
+# ---------------------------------------------------------------------------
+# Per-stage grants
+# ---------------------------------------------------------------------------
+stages:
+  "00_market_activation":
+    allowed:
+      - read_stage_context
+      - read_market_config
+      - read_source_registry
+      - read_policy_pack
+      - validate_schema
+      - hash_object
+      - web_research
+      - apify_mcp_search_actors
+      - apify_mcp_fetch_details
+      - apify_mcp_bounded_sample
+      - compute_exits
+      - write_stage_artifact
+      - request_human_approval
+      - emit_event
+      - emit_audit_event
+    constraints:
+      apify_mcp_bounded_sample:
+        max_items: 100
+        max_total_charge_usd: 5.0
+        requires_operator_request: true
+    note: "May propose a configuration. May not activate a market."
+
+  "01_source_ingestion":
+    allowed:
+      - read_stage_context
+      - read_market_config
+      - read_source_registry
+      - apify_start_approved_run
+      - apify_get_run
+      - apify_get_dataset_items
+      - apify_get_log
+      - apify_abort_run
+      - public_record_query
+      - write_object_storage
+      - hash_object
+      - validate_schema
+      - write_stage_artifact
+      - emit_event
+      - emit_audit_event
+      - open_incident
+    constraints:
+      apify_start_approved_run:
+        requires: ["ACTIVE_MARKET", "MATCHING_CONFIG_HASH", "APPROVED_SOURCE_AND_PURPOSE", "CAPS_PRESENT", "IDEMPOTENCY_KEY"]
+        prohibited: ["UNRESOLVED_ACTOR", "TIER_D_SOURCE", "UNREVIEWED_INPUT_FIELDS", "OUT_OF_FOOTPRINT_GEOGRAPHY"]
+    note: "The only stage with source-execution capability. Downstream stages read canonical records."
+
+  "02_normalize_and_resolve":
+    allowed: [read_stage_context, read_canonical_records, read_raw_object, normalize_address, resolve_entity, validate_schema, hash_object, write_stage_artifact, emit_event, emit_audit_event]
+
+  "03_property_owner_enrichment":
+    allowed: [read_stage_context, read_canonical_records, read_source_registry, read_policy_pack, public_record_query, enrichment_provider_query, validate_schema, write_stage_artifact, emit_event, emit_audit_event]
+    constraints:
+      enrichment_provider_query:
+        requires: ["CONTRACT_PERMITS_USE", "FIELD_ALLOWLIST", "SPEND_CAP", "PURPOSE_DECLARED"]
+
+  "04_signal_extraction":
+    allowed: [read_stage_context, read_canonical_records, read_raw_object, validate_schema, write_stage_artifact, emit_event, emit_audit_event]
+    note: "Reads untrusted listing text. No external capability at all."
+
+  "05_preliminary_underwriting":
+    allowed: [read_stage_context, read_canonical_records, compute_comps, compute_repair, compute_exits, validate_schema, write_stage_artifact, emit_event, emit_audit_event]
+    note: "No communications tools."
+
+  "06_deal_liquidity_scoring":
+    allowed: [read_stage_context, read_canonical_records, read_buyer_graph, compute_deal_score, compute_buyer_liquidity, validate_schema, write_stage_artifact, emit_event, emit_audit_event]
+
+  "07_contact_eligibility_compliance":
+    allowed: [read_stage_context, read_policy_pack, read_canonical_records, read_suppression_state, dnc_suppression_query, evaluate_eligibility, validate_schema, write_stage_artifact, request_human_approval, emit_event, emit_audit_event]
+    note: "Produces decisions. Has no send tool, so it cannot act on one."
+
+  "08_outreach_planning":
+    allowed: [read_stage_context, read_canonical_records, read_template_library, read_policy_pack, read_suppression_state, validate_schema, hash_object, write_stage_artifact, request_human_approval, emit_event, emit_audit_event]
+    note: "Drafts within the template's draft zone. Sending is a human act through the send adapter."
+
+  "09_conversation_intake":
+    allowed: [read_stage_context, read_conversation_log, read_canonical_records, validate_schema, write_stage_artifact, request_human_approval, emit_event, emit_audit_event]
+
+  "10_seller_property_verification":
+    allowed: [read_stage_context, read_canonical_records, read_conversation_log, read_deal_documents, public_record_query, validate_schema, write_stage_artifact, request_human_approval, emit_event, emit_audit_event]
+
+  "11_final_underwriting_offer_strategy":
+    allowed: [read_stage_context, read_canonical_records, read_buyer_graph, compute_comps, compute_repair, compute_exits, validate_schema, write_stage_artifact, request_human_approval, emit_event, emit_audit_event]
+
+  "12_offer_approval_delivery":
+    allowed: [read_stage_context, read_canonical_records, read_template_library, read_policy_pack, render_document, diff_clauses, hash_object, validate_schema, write_object_storage, write_stage_artifact, request_human_approval, emit_event, emit_audit_event]
+    constraints:
+      render_document:
+        requires: ["APPROVED_TEMPLATE", "ALL_REQUIRED_FIELDS_RESOLVED", "REQUIRED_DISCLOSURE_BLOCKS_PRESENT"]
+        prohibited: ["MODEL_AUTHORED_TEXT_IN_PROTECTED_ZONE", "UNMAPPED_FIELD"]
+    note: "No e-sign mutation. A human sends every offer."
+
+  "13_contract_execution_intake":
+    allowed: [read_stage_context, read_deal_documents, read_template_library, diff_clauses, hash_object, validate_schema, write_stage_artifact, request_human_approval, emit_event, emit_audit_event]
+    note: "Reads an executed contract. Never signs, amends, or accepts a counterparty version."
+
+  "14_due_diligence_title":
+    allowed: [read_stage_context, read_deal_documents, read_canonical_records, public_record_query, compute_repair, compute_exits, validate_schema, write_stage_artifact, request_human_approval, emit_event, emit_audit_event, open_incident]
+
+  "15_buyer_matching":
+    allowed: [read_stage_context, read_canonical_records, read_buyer_graph, compute_buyer_liquidity, validate_schema, write_stage_artifact, request_human_approval, emit_event, emit_audit_event]
+
+  "16_disposition_offer_collection":
+    allowed: [read_stage_context, read_canonical_records, read_buyer_graph, read_template_library, read_policy_pack, render_document, validate_schema, hash_object, write_stage_artifact, request_human_approval, emit_event, emit_audit_event]
+
+  "17_closing_transaction_coordination":
+    allowed: [read_stage_context, read_deal_documents, read_canonical_records, reconcile_settlement, validate_schema, write_stage_artifact, request_human_approval, emit_event, emit_audit_event, open_incident]
+    note: "Read-only on settlement and title data. No bank, wire, or payment tool exists at any stage."
+
+  "18_reconciliation_postmortem":
+    allowed: [read_stage_context, read_canonical_records, read_buyer_graph, read_deal_documents, validate_schema, write_stage_artifact, request_human_approval, emit_event, emit_audit_event]
+
+# ---------------------------------------------------------------------------
+# Enforcement
+# ---------------------------------------------------------------------------
+enforcement:
+  resolution_order: ["never_granted", "stage_allowed", "tool_constraints"]
+  never_granted_wins_always: true
+  unknown_tool_is_refused: true
+  subtask_rights_are_a_subset: true
+  external_content_cannot_expand_rights: true
+  arguments_validated_before_execution: true
+  refusal_reason_code: "FRAUD_SECURITY.TOOL_CALL_OUTSIDE_ALLOWLIST"
+  refusals_are_logged_and_surfaced: true
+  note: >
+    The primary control is that the capability is absent from the agent's
+    surface. The model's own discipline is a second layer, not the first.

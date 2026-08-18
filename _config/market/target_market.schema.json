@@ -1,0 +1,206 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/target_market.schema.json",
+  "title": "Wholesaling OS Target Market Configuration",
+  "type": "object",
+  "required": [
+    "version",
+    "status",
+    "market",
+    "asset_scope",
+    "strategy",
+    "underwriting",
+    "buyer_liquidity",
+    "sources",
+    "legal_and_closing",
+    "outreach",
+    "operations",
+    "pilot",
+    "expansion"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "DRAFT",
+        "RESEARCHED",
+        "COUNSEL_REVIEW",
+        "APPROVED",
+        "SUSPENDED"
+      ]
+    },
+    "research_as_of": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "market": {
+      "type": "object",
+      "required": [
+        "country",
+        "state_code",
+        "metro_name",
+        "counties",
+        "cities",
+        "zip_codes",
+        "excluded_areas",
+        "timezone"
+      ],
+      "properties": {
+        "country": {
+          "const": "US"
+        },
+        "state_code": {
+          "type": "string"
+        },
+        "state_name": {
+          "type": "string"
+        },
+        "metro_name": {
+          "type": "string"
+        },
+        "counties": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "zip_codes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "excluded_areas": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "timezone": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "operator_posture": {
+      "type": "object"
+    },
+    "asset_scope": {
+      "type": "object",
+      "required": [
+        "residential_property_class",
+        "allowed_property_types",
+        "excluded_property_types",
+        "occupancy_profiles",
+        "condition_profiles"
+      ]
+    },
+    "strategy": {
+      "type": "object",
+      "required": [
+        "acquisition_lane",
+        "primary_exit",
+        "fallback_exit",
+        "buyer_archetypes"
+      ],
+      "properties": {
+        "acquisition_lane": {
+          "enum": [
+            "ON_MARKET",
+            "OFF_MARKET",
+            "HYBRID"
+          ]
+        },
+        "primary_exit": {
+          "enum": [
+            "ASSIGNMENT",
+            "DOUBLE_CLOSE",
+            "WHOLETAIL",
+            "OTHER"
+          ]
+        },
+        "fallback_exit": {
+          "type": "string"
+        },
+        "buyer_archetypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "underwriting": {
+      "type": "object"
+    },
+    "buyer_liquidity": {
+      "type": "object"
+    },
+    "sources": {
+      "type": "object",
+      "required": [
+        "production_run_mode",
+        "operator_discovery_mode",
+        "actors",
+        "schema_drift_policy"
+      ],
+      "properties": {
+        "production_run_mode": {
+          "const": "ASYNC_API_WITH_WEBHOOK_OR_POLL"
+        },
+        "operator_discovery_mode": {
+          "const": "SCOPED_APIFY_MCP"
+        },
+        "actors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "actor_id",
+              "role",
+              "source_risk_tier",
+              "enabled"
+            ]
+          }
+        },
+        "schema_drift_policy": {
+          "const": "QUARANTINE_AND_REVIEW"
+        }
+      },
+      "additionalProperties": true
+    },
+    "legal_and_closing": {
+      "type": "object"
+    },
+    "outreach": {
+      "type": "object"
+    },
+    "operations": {
+      "type": "object"
+    },
+    "pilot": {
+      "type": "object",
+      "required": [
+        "duration_days",
+        "success_criteria",
+        "kill_criteria"
+      ]
+    },
+    "expansion": {
+      "type": "object"
+    }
+  },
+  "additionalProperties": false
+}

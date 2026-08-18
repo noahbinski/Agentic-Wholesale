@@ -1,0 +1,35 @@
+version: "1.0"
+production:
+  preferred_interface: "REST_API_OR_OFFICIAL_CLIENT"
+  preferred_run_mode: "ASYNC"
+  completion: ["SIGNED_OR_CORRELATED_WEBHOOK", "BOUNDED_POLLING"]
+  saved_actor_tasks_preferred: true
+  bearer_authorization_required: true
+  tokens_in_query_strings_prohibited: true
+  pinned_or_recorded_build_required: true
+  input_hash_required: true
+  internal_idempotency_key_required: true
+  default_max_items: 250
+  default_max_total_charge_usd: 5.0
+  hard_timeout_seconds: 1800
+  monthly_market_budget_usd: null
+  retry:
+    transient_max_attempts: 2
+    reconcile_existing_run_before_retry: true
+    automatic_retry_prohibited_for: ["COST_CAP", "SCHEMA_DRIFT", "TERMS_OR_AUTHORIZATION", "ACCESS_CONTROL", "INVALID_INPUT", "HUMAN_DECISION"]
+  storage:
+    canonical_raw_snapshot_required: true
+    snapshot_before_normalization: true
+    count_and_sha256_verification_required: true
+    apify_dataset_is_not_canonical_archive: true
+  schema_drift: "QUARANTINE_WHOLE_AFFECTED_BATCH"
+mcp:
+  purpose: ["DISCOVERY", "FETCH_DETAILS", "BOUNDED_TEST", "INCIDENT_DEBUGGING", "SMALL_OPERATOR_QUERY"]
+  production_dynamic_discovery_allowed: false
+  recommended_tools: ["search-actors", "fetch-actor-details", "call-actor", "get-actor-run", "get-dataset-items", "get-actor-output", "get-actor-log", "abort-actor-run", "search-apify-docs", "fetch-apify-docs"]
+  actor_promotion_requires_human: true
+security:
+  secret_manager_required_in_production: true
+  log_redaction: ["authorization", "token", "signed_webhook_secret", "full_query_string_when_secret_bearing"]
+  webhook_replay_window_seconds: 300
+  webhook_idempotency_required: true

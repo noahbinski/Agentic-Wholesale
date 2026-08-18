@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/offer_packet.schema.json",
+  "title": "Offer Packet",
+  "description": "Stage 11/12. An approval names an exact document hash. Any change to protected text or a mapped field invalidates it.",
+  "type": "object",
+  "required": [
+    "offer_id", "deal_id", "market_id", "envelope", "template", "document",
+    "disclosures", "approval", "status", "created_at"
+  ],
+  "properties": {
+    "offer_id": { "type": "string" },
+    "deal_id": { "type": "string" },
+    "property_id": { "type": "string" },
+    "market_id": { "type": "string" },
+    "version": { "type": "integer", "minimum": 1 },
+    "supersedes_offer_id": { "type": ["string", "null"] },
+
+    "envelope": {
+      "type": "object",
+      "description": "The approved economic and legal bounds. A counter outside either is a stop condition.",
+      "required": ["max_contract_price", "exit", "approved_by", "approved_at"],
+      "properties": {
+        "max_contract_price": { "type": "number" },
+        "offer_price": { "type": "number" },
+        "min_assignment_fee": { "type": ["number", "null"] },
+        "max_earnest_money": { "type": ["number", "null"] },
+        "earnest_money": { "type": ["number", "null"] },
+        "max_inspection_days": { "type": ["integer", "null"] },
+        "inspection_days": { "type": ["integer", "null"] },
+        "max_days_to_close": { "type": ["integer", "null"] },
+        "days_to_close": { "type": ["integer", "null"] },
+        "exit": { "type": "string" },
+        "fallback_exit": { "type": ["string", "null"] },
+        "required_contingencies": { "type": "array", "items": { "type": "string" } },
+        "protected_clause_ids": { "type": "array", "items": { "type": "string" } },
+        "exit_analysis_id": { "type": ["string", "null"] },
+        "approved_by": { "type": "string" },
+        "approved_at": { "type": "string", "format": "date-time" },
+        "expires_at": { "type": ["string", "null"], "format": "date-time" }
+      },
+      "additionalProperties": false
+    },
+
+    "template": {
+      "type": "object",
+      "required": ["template_id", "template_version", "template_sha256", "jurisdiction"],
+      "properties": {
+        "template_id": { "type": "string" },
+        "template_version": { "type": "string" },
+        "template_sha256": { "type": "string" },
+        "jurisdiction": { "type": "string" },
+        "approved_by_counsel": { "type": "boolean" },
+        "review_by": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "document": {
+      "type": "object",
+      "required": ["document_sha256", "field_provenance_manifest_uri"],
+      "properties": {
+        "document_uri": { "type": ["string", "null"] },
+        "document_sha256": { "type": "string" },
+        "is_draft": { "type": "boolean", "default": true },
+        "watermarked": { "type": ["boolean", "null"] },
+        "field_provenance_manifest_uri": { "type": "string" },
+        "filled_fields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["field", "value_hash", "source"],
+            "properties": {
+              "field": { "type": "string", "description": "Must exist in _config/contracts/field_map.yaml." },
+              "value_hash": { "type": "string" },
+              "source": { "type": "string" },
+              "source_record_id": { "type": ["string", "null"] },
+              "retrieved_at": { "type": ["string", "null"], "format": "date-time" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "protected_text_verified": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+
+    "disclosures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["disclosure_id", "block_id", "required", "delivered"],
+        "properties": {
+          "disclosure_id": { "type": "string" },
+          "block_id": { "type": "string" },
+          "block_version": { "type": ["string", "null"] },
+          "required": { "type": "boolean" },
+          "timing_anchor": { "type": ["string", "null"] },
+          "delivered": { "type": "boolean" },
+          "delivered_at": { "type": ["string", "null"], "format": "date-time" },
+          "delivery_method": { "type": ["string", "null"] },
+          "signature_required": { "type": ["boolean", "null"] },
+          "acknowledged_at": { "type": ["string", "null"], "format": "date-time" },
+          "acknowledged_by": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "approval": {
+      "type": "object",
+      "required": ["required", "approval_id", "artifact_sha256"],
+      "properties": {
+        "required": { "type": "boolean" },
+        "approval_id": { "type": ["string", "null"] },
+        "artifact_sha256": { "type": ["string", "null"] },
+        "approver_role": { "type": ["string", "null"] },
+        "approved_at": { "type": ["string", "null"], "format": "date-time" },
+        "expires_at": { "type": ["string", "null"], "format": "date-time" },
+        "valid": { "type": ["boolean", "null"], "description": "False when the artifact changed after approval." }
+      },
+      "additionalProperties": false
+    },
+
+    "delivery": {
+      "type": ["object", "null"],
+      "properties": {
+        "recipient_contact_id": { "type": ["string", "null"] },
+        "recipient_authority_verified": { "type": ["boolean", "null"] },
+        "channel": { "type": ["string", "null"] },
+        "sent_at": { "type": ["string", "null"], "format": "date-time" },
+        "idempotency_key": { "type": ["string", "null"] },
+        "receipt_id": { "type": ["string", "null"] },
+        "esign_envelope_id": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "counters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["counter_id", "received_at", "within_economic_envelope", "within_legal_envelope"],
+        "properties": {
+          "counter_id": { "type": "string" },
+          "received_at": { "type": "string", "format": "date-time" },
+          "document_sha256": { "type": ["string", "null"] },
+          "changed_fields": { "type": "array", "items": { "type": "string" } },
+          "changed_protected_clauses": { "type": "array", "items": { "type": "string" } },
+          "within_economic_envelope": { "type": "boolean" },
+          "within_legal_envelope": { "type": "boolean" },
+          "economic_impact_usd": { "type": ["number", "null"] },
+          "requires_new_approval": { "type": "boolean" },
+          "requires_counsel": { "type": "boolean" },
+          "reason_codes": { "type": "array", "items": { "type": "string" } }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "cover_note": { "type": ["string", "null"], "description": "Model-drafted plain-language summary. Never legal text." },
+    "status": { "enum": ["DRAFT", "PENDING_APPROVAL", "APPROVED", "DELIVERED", "COUNTERED", "ACCEPTED", "REJECTED", "WITHDRAWN", "EXPIRED", "BLOCKED"] },
+    "reason_codes": { "type": "array", "items": { "type": "string" } },
+    "created_at": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false
+}

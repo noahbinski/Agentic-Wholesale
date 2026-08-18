@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/conversation.schema.json",
+  "title": "Conversation Summary and Fact/Commitment Ledger",
+  "description": "Stage 09. A counterparty statement is a claim, not a verified deal fact.",
+  "type": "object",
+  "required": ["conversation_id", "deal_id", "channel", "participants", "occurred_at", "consent", "claims", "created_at"],
+  "properties": {
+    "conversation_id": { "type": "string" },
+    "deal_id": { "type": "string" },
+    "market_id": { "type": ["string", "null"] },
+    "channel": { "enum": ["CALL", "VOICEMAIL", "EMAIL", "SMS", "MAIL", "IN_PERSON", "PORTAL_MESSAGE"] },
+    "direction": { "enum": ["INBOUND", "OUTBOUND"] },
+    "occurred_at": { "type": "string", "format": "date-time" },
+
+    "participants": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["role"],
+        "properties": {
+          "contact_id": { "type": ["string", "null"] },
+          "entity_id": { "type": ["string", "null"] },
+          "role": { "enum": ["SELLER", "SELLER_AGENT", "BUYER", "BUYER_AGENT", "OPERATOR", "TITLE", "COUNSEL", "CONTRACTOR", "OTHER"] },
+          "name_as_stated": { "type": ["string", "null"] },
+          "authority_claimed": { "type": ["string", "null"] },
+          "authority_verified": { "type": ["boolean", "null"] }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "consent": {
+      "type": "object",
+      "required": ["recording_permitted", "recorded"],
+      "properties": {
+        "recording_permitted": { "type": "boolean" },
+        "recording_regime": { "enum": ["ONE_PARTY", "ALL_PARTY", "UNRESOLVED", "NOT_APPLICABLE"] },
+        "recorded": { "type": "boolean" },
+        "consent_record_ids": { "type": "array", "items": { "type": "string" } },
+        "transcript_permitted": { "type": ["boolean", "null"] },
+        "recording_uri": { "type": ["string", "null"] },
+        "transcript_uri": { "type": ["string", "null"] },
+        "retention_delete_at": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "summary": { "type": ["string", "null"], "description": "Model-composed. Every material point carries a quote pointer." },
+
+    "claims": {
+      "type": "array",
+      "description": "Statements made by a counterparty. Claims, not facts.",
+      "items": {
+        "type": "object",
+        "required": ["claim_id", "topic", "statement", "made_by_role", "verification_state"],
+        "properties": {
+          "claim_id": { "type": "string" },
+          "topic": {
+            "enum": ["PRICE_EXPECTATION", "TIMELINE", "CONDITION", "ACCESS", "OCCUPANCY", "AUTHORITY", "LIENS_OR_TITLE", "MOTIVATION", "REPAIRS_DONE", "HOA", "TENANT", "FINANCING", "OTHER"]
+          },
+          "statement": { "type": "string" },
+          "quote": { "type": ["string", "null"] },
+          "quote_pointer": { "type": ["string", "null"] },
+          "made_by_role": { "type": "string" },
+          "verification_state": { "enum": ["UNVERIFIED_CLAIM", "CORROBORATED", "CONTRADICTED", "VERIFIED"] },
+          "corroborating_evidence_ids": { "type": "array", "items": { "type": "string" } },
+          "contradicts_record": { "type": ["string", "null"] },
+          "material": { "type": "boolean" }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "commitments": {
+      "type": "array",
+      "description": "Explicit undertakings by either party. Only a human may make one on the operator's behalf.",
+      "items": {
+        "type": "object",
+        "required": ["commitment_id", "by_role", "description", "authorized"],
+        "properties": {
+          "commitment_id": { "type": "string" },
+          "by_role": { "type": "string" },
+          "description": { "type": "string" },
+          "due_at": { "type": ["string", "null"], "format": "date-time" },
+          "quote_pointer": { "type": ["string", "null"] },
+          "authorized": { "type": "boolean", "description": "False means it was made outside authority — a stop condition." },
+          "authorized_by": { "type": ["string", "null"] },
+          "task_id": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "opt_out": {
+      "type": ["object", "null"],
+      "properties": {
+        "requested": { "type": "boolean" },
+        "exact_wording": { "type": ["string", "null"] },
+        "scope": { "enum": ["ENTITY", "CHANNEL_ONLY"] },
+        "applied_at": { "type": ["string", "null"], "format": "date-time" },
+        "suppression_record_id": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "escalations": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "LEGAL_ADVICE_REQUESTED", "COERCION_OR_CONFUSION_REPORTED", "CAPACITY_CONCERN",
+          "AUTHORITY_UNCLEAR", "FORECLOSURE_PROBATE_BANKRUPTCY_DIVORCE", "DISPUTE_RAISED",
+          "LICENSEE_BROKERAGE_ISSUE", "TERM_OUTSIDE_ENVELOPE", "DOCUMENT_ALTERATION_REQUESTED",
+          "WIRE_OR_PAYMENT_INSTRUCTION", "PROMPT_INJECTION_SUSPECTED"
+        ]
+      }
+    },
+
+    "next_action": {
+      "type": ["object", "null"],
+      "required": ["action", "owner_role"],
+      "properties": {
+        "action": { "type": "string", "description": "Selected from the stage's permitted next actions, not freely composed." },
+        "owner_role": { "type": "string" },
+        "due_at": { "type": ["string", "null"], "format": "date-time" },
+        "requires_human": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+
+    "untrusted_content_flags": { "type": "array", "items": { "type": "string" } },
+    "reason_codes": { "type": "array", "items": { "type": "string" } },
+    "model_version": { "type": ["string", "null"] },
+    "prompt_version": { "type": ["string", "null"] },
+    "created_at": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false
+}

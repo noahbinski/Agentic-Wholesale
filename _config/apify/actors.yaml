@@ -1,0 +1,63 @@
+version: "1.0"
+actors:
+  - actor_id: "4jJYDiYfxmj89iQh2"
+    canonical_name: "epctex/redfin-scraper"
+    console_url: "https://console.apify.com/actors/4jJYDiYfxmj89iQh2/input"
+    source_site: "redfin.com"
+    proposed_roles: ["ACTIVE_DISCOVERY", "SOLD_COMP_CANDIDATES", "DETAIL_ENRICHMENT"]
+    risk_tier: "C"
+    promotion_status: "TEST_REQUIRED"
+    production_enabled: false
+    terms_review_by: ""
+    schema_snapshot: ""
+    adapter: "redfin"
+    fallback: "homes_or_approved_public_record_source"
+  - actor_id: "xas1WwMuduwEYiZob"
+    canonical_name: "epctex/homes-com-scraper"
+    console_url: "https://console.apify.com/actors/xas1WwMuduwEYiZob/input"
+    source_site: "homes.com"
+    proposed_roles: ["ACTIVE_DISCOVERY", "SOLD_COMP_CANDIDATES", "DETAIL_ENRICHMENT", "CROSS_SOURCE_CONFIRMATION"]
+    risk_tier: "C"
+    promotion_status: "TEST_REQUIRED"
+    production_enabled: false
+    terms_review_by: ""
+    schema_snapshot: ""
+    adapter: "homes"
+    fallback: "redfin_or_approved_public_record_source"
+  - actor_id: "X46xKaa20oUA1fRiP"
+    canonical_name: "maxcopell/zillow-scraper"
+    console_url: "https://console.apify.com/actors/X46xKaa20oUA1fRiP/input"
+    source_site: "zillow.com"
+    proposed_roles: ["BROAD_LISTING_DISCOVERY", "MARKET_SNAPSHOT"]
+    risk_tier: "C"
+    promotion_status: "TERMS_RISK_REVIEW_REQUIRED"
+    production_enabled: false
+    terms_review_by: ""
+    schema_snapshot: ""
+    adapter: "zillow"
+    fallback: "redfin_and_homes"
+  - actor_id: "oK6j2USS803j7db5K"
+    canonical_name: "UNRESOLVED"
+    console_url: "https://console.apify.com/actors/oK6j2USS803j7db5K/input"
+    source_site: "UNKNOWN"
+    proposed_roles: []
+    risk_tier: "D"
+    promotion_status: "DISCOVERY_REQUIRED"
+    production_enabled: false
+    terms_review_by: ""
+    schema_snapshot: ""
+    adapter: "none"
+    fallback: "none"
+    hard_block: "Fetch authenticated Actor details; do not guess identity or schema."
+promotion_requirements:
+  - confirmed_identity_and_owner
+  - current_input_schema
+  - output_sample_and_schema_fingerprint
+  - pricing_and_cost_test
+  - source_terms_and_risk_decision
+  - intended_purpose_and_field_policy
+  - retention_and_display_decision
+  - actor_specific_adapter
+  - contract_tests_pass
+  - target_market_sample_bakeoff
+  - human_source_owner_approval

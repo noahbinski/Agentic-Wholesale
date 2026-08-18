@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/field_provenance.schema.json",
+  "title": "Field Provenance",
+  "description": "Attached to every material derived field. LLM output without evidence pointers is a draft, not a fact.",
+  "type": "object",
+  "required": ["value", "status", "source_record_ids", "fetched_at", "transformation_version"],
+  "properties": {
+    "value": {
+      "description": "The value itself. Null is meaningful and must carry a null_reason.",
+      "type": ["number", "string", "boolean", "object", "array", "null"]
+    },
+    "unit": { "type": ["string", "null"], "examples": ["USD", "SQFT", "PERCENT", "DAYS", "COUNT"] },
+    "status": {
+      "description": "fact = reproducible from named inputs. estimate = deterministic calculation over facts. hypothesis = model inference. unknown = evidence absent or contradictory.",
+      "enum": ["fact", "estimate", "hypothesis", "unknown"]
+    },
+    "null_reason": {
+      "type": ["string", "null"],
+      "description": "Required when value is null. A reason code from shared/taxonomies/reason_codes.md."
+    },
+    "evidence_tier": {
+      "enum": ["T1_PRIMARY_RECORD", "T2_CORROBORATED_PORTAL", "T3_SINGLE_PORTAL", "T4_UNSTRUCTURED_TEXT", "T5_INFERRED", null]
+    },
+    "source_record_ids": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Empty only when status is unknown."
+    },
+    "source_field_paths": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Exact dotted paths within the raw items, aligned by index with source_record_ids where possible."
+    },
+    "raw_object_uris": { "type": "array", "items": { "type": "string" } },
+    "fetched_at": { "type": ["string", "null"], "format": "date-time" },
+    "computed_at": { "type": ["string", "null"], "format": "date-time" },
+    "transformation_version": {
+      "type": "string",
+      "description": "Named, versioned code that produced the value, e.g. comp-normalizer@1.4.2."
+    },
+    "model_version": { "type": ["string", "null"], "description": "Non-null only when status is hypothesis." },
+    "prompt_version": { "type": ["string", "null"] },
+    "policy_versions": { "type": "array", "items": { "type": "string" } },
+    "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+    "corroborating_source_ids": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Genuinely independent sources. Two portals sharing an upstream feed do not corroborate."
+    },
+    "conflicting_values": {
+      "type": "array",
+      "description": "Preserved, never collapsed. Disagreement is an output, not a field to hide.",
+      "items": {
+        "type": "object",
+        "required": ["source_record_id", "value"],
+        "properties": {
+          "source_record_id": { "type": "string" },
+          "source_id": { "type": "string" },
+          "value": {},
+          "observed_at": { "type": ["string", "null"], "format": "date-time" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "permitted_use_decision": { "enum": ["ALLOW", "DENY", "QUARANTINE", "NEEDS_HUMAN", null] },
+    "approved_by": { "type": ["string", "null"] },
+    "approval_id": { "type": ["string", "null"] },
+    "alternative_explanation": {
+      "type": ["string", "null"],
+      "description": "Required when status is hypothesis."
+    }
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "hypothesis" } }, "required": ["status"] },
+      "then": { "required": ["model_version", "confidence", "alternative_explanation"] }
+    },
+    {
+      "if": { "properties": { "value": { "const": null } } },
+      "then": { "required": ["null_reason"] }
+    }
+  ]
+}

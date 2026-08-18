@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/buyer_liquidity_snapshot.schema.json",
+  "title": "Buyer Liquidity Snapshot",
+  "description": "Depth measured per buy-box cell. A DRY cell is removed from the sourcing queue, not merely flagged.",
+  "type": "object",
+  "required": ["snapshot_id", "market_id", "model_version", "computed_at", "cells"],
+  "properties": {
+    "snapshot_id": { "type": "string" },
+    "market_id": { "type": "string" },
+    "model_version": { "type": "string" },
+    "computed_at": { "type": "string", "format": "date-time" },
+    "expires_at": { "type": ["string", "null"], "format": "date-time" },
+
+    "cells": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["cell_id", "verified_buyer_count", "level", "sourcing_allowed", "contracting_allowed"],
+        "properties": {
+          "cell_id": { "type": "string" },
+          "submarket": { "type": ["string", "null"] },
+          "property_type": { "type": ["string", "null"] },
+          "price_band_low": { "type": ["number", "null"] },
+          "price_band_high": { "type": ["number", "null"] },
+          "condition_profile": { "type": ["string", "null"] },
+          "strategy": { "type": ["string", "null"] },
+
+          "verified_buyer_count": { "type": "integer", "minimum": 0 },
+          "unverified_buyer_count": { "type": "integer", "minimum": 0 },
+          "verified_buyer_ids": { "type": "array", "items": { "type": "string" } },
+          "level": { "enum": ["DEEP", "ADEQUATE", "THIN", "DRY"] },
+
+          "sourcing_allowed": { "type": "boolean" },
+          "contracting_allowed": { "type": "boolean" },
+          "high_volume_allowed": { "type": "boolean" },
+          "block_reason_codes": { "type": "array", "items": { "type": "string" } },
+
+          "observed_signals": {
+            "type": "object",
+            "properties": {
+              "recent_acquisitions_90d": { "type": ["integer", "null"] },
+              "bid_rate": { "type": ["number", "null"] },
+              "offer_to_close_rate": { "type": ["number", "null"] },
+              "median_days_to_close": { "type": ["number", "null"] },
+              "deposit_reliability": { "type": ["number", "null"] },
+              "observed_behaviour_present": { "type": "boolean" }
+            },
+            "additionalProperties": false
+          },
+
+          "demand_score": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+          "stated_only": { "type": "boolean", "description": "True when depth rests on stated buy boxes without observed behaviour." },
+          "concentration_top_buyer_percent": { "type": ["number", "null"] },
+          "concentration_basis": {
+            "description": "How the percentage was arrived at. OBSERVED_ACQUISITIONS is a measurement; ASSUMED_UNIFORM is the fallback when no acquisitions have been observed, and must not be read as one.",
+            "enum": ["OBSERVED_ACQUISITIONS", "ASSUMED_UNIFORM_NO_OBSERVED_ACQUISITIONS", "NO_VERIFIED_BUYERS"]
+          },
+          "concentration_flag": { "type": "boolean", "default": false },
+          "stale_buy_box_count": { "type": "integer", "minimum": 0 },
+          "stale_proof_of_funds_count": { "type": "integer", "minimum": 0 }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "totals": {
+      "type": "object",
+      "properties": {
+        "verified_buyers": { "type": "integer", "minimum": 0 },
+        "cells_deep": { "type": "integer", "minimum": 0 },
+        "cells_adequate": { "type": "integer", "minimum": 0 },
+        "cells_thin": { "type": "integer", "minimum": 0 },
+        "cells_dry": { "type": "integer", "minimum": 0 },
+        "activation_threshold_met": { "type": ["boolean", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "reason_codes": { "type": "array", "items": { "type": "string" } }
+  },
+  "additionalProperties": false
+}

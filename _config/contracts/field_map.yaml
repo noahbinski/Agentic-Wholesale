@@ -1,0 +1,108 @@
+# Every field the system may populate in an approved document template.
+# A field not listed here cannot be filled. Text that is neither a listed field
+# nor counsel-approved protected text cannot appear in a document at all.
+version: "1.0"
+status: "STRUCTURE_ONLY_REQUIRES_MARKET_PACK_BINDING"
+
+principles:
+  fill_only_never_draft: true
+  every_field_has_a_canonical_source: true
+  null_source_blocks_render: true
+  model_generated_values_prohibited: true
+  free_text_fields_require_human_authorship: true
+
+# Canonical source vocabulary used by every field below.
+sources:
+  IDENTITY: "_config/identity.md (operator legal identity)"
+  MARKET: "_config/market/target_market.yaml (activated configuration)"
+  CANONICAL_PROPERTY: "PostgreSQL properties/parcels/addresses"
+  VERIFIED_DEAL_FACTS: "Stage 10 verified_deal_facts artifact"
+  APPROVED_ENVELOPE: "Stage 11 approved economic envelope"
+  APPROVAL: "Stage 12 human approval record"
+  BUYER_RECORD: "PostgreSQL buyers/buy_boxes/proofs_of_funds"
+  TITLE_PARTNER: "Title/closing partner record"
+  HUMAN_AUTHORED: "Typed by an authorized human in the UI; never model-composed"
+  SYSTEM_CLOCK: "Server time, recorded with timezone"
+
+field_groups:
+
+  parties:
+    buyer_legal_name:            { type: string,  source: IDENTITY,            required: true,  validation: "exact match to entity of record" }
+    buyer_entity_type:           { type: enum,    source: IDENTITY,            required: true }
+    buyer_state_of_formation:    { type: string,  source: IDENTITY,            required: true }
+    buyer_notice_address:        { type: address, source: IDENTITY,            required: true }
+    buyer_signer_name:           { type: string,  source: APPROVAL,            required: true,  validation: "must be an authorized signer" }
+    buyer_signer_capacity:       { type: string,  source: APPROVAL,            required: true }
+    seller_legal_name:           { type: string,  source: VERIFIED_DEAL_FACTS, required: true,  validation: "matches ownership record or documented authority" }
+    seller_capacity:             { type: enum,    source: VERIFIED_DEAL_FACTS, required: true,  values: ["INDIVIDUAL","JOINT","ENTITY_OFFICER","TRUSTEE","PERSONAL_REPRESENTATIVE","ATTORNEY_IN_FACT","GUARDIAN_CONSERVATOR"] }
+    seller_authority_evidence_id: { type: string,  source: VERIFIED_DEAL_FACTS, required: true,  validation: "authority document on file for non-individual capacity" }
+    seller_notice_address:       { type: address, source: VERIFIED_DEAL_FACTS, required: true }
+
+  property:
+    property_street_address:     { type: address, source: CANONICAL_PROPERTY,  required: true }
+    property_city:               { type: string,  source: CANONICAL_PROPERTY,  required: true }
+    property_county:             { type: string,  source: CANONICAL_PROPERTY,  required: true }
+    property_state:              { type: string,  source: CANONICAL_PROPERTY,  required: true }
+    property_zip:                { type: string,  source: CANONICAL_PROPERTY,  required: true }
+    parcel_or_apn:               { type: string,  source: CANONICAL_PROPERTY,  required: true }
+    legal_description:           { type: text,    source: TITLE_PARTNER,       required: true,  validation: "from title commitment or recorded deed only; never model-composed or reconstructed" }
+    included_personal_property:  { type: text,    source: HUMAN_AUTHORED,      required: false }
+    excluded_personal_property:  { type: text,    source: HUMAN_AUTHORED,      required: false }
+
+  economics:
+    purchase_price:              { type: usd,     source: APPROVED_ENVELOPE,   required: true,  validation: "<= approved maximum contract price" }
+    earnest_money_amount:        { type: usd,     source: APPROVED_ENVELOPE,   required: true,  validation: "<= risk_appetite maximum earnest money" }
+    earnest_money_due_days:      { type: integer, source: APPROVED_ENVELOPE,   required: true }
+    earnest_money_holder:        { type: string,  source: TITLE_PARTNER,       required: true,  validation: "licensed escrow/title/attorney of record; never the operator" }
+    option_or_termination_fee:   { type: usd,     source: APPROVED_ENVELOPE,   required: false }
+    financing_type:              { type: enum,    source: APPROVED_ENVELOPE,   required: true,  values: ["CASH","HARD_MONEY","PRIVATE","CONVENTIONAL","TRANSACTIONAL_FUNDING"] }
+    seller_concessions:          { type: usd,     source: APPROVED_ENVELOPE,   required: false }
+
+  dates_and_deadlines:
+    effective_date:              { type: date,    source: SYSTEM_CLOCK,        required: true }
+    inspection_period_days:      { type: integer, source: APPROVED_ENVELOPE,   required: true }
+    inspection_deadline:         { type: date,    source: "DERIVED",           required: true,  validation: "computed from effective_date; recomputed on any amendment" }
+    title_objection_deadline:    { type: date,    source: "DERIVED",           required: true }
+    financing_deadline:          { type: date,    source: "DERIVED",           required: false }
+    closing_date:                { type: date,    source: APPROVED_ENVELOPE,   required: true }
+    possession_date:             { type: date,    source: APPROVED_ENVELOPE,   required: true }
+
+  transaction_terms:
+    closing_agent:               { type: string,  source: TITLE_PARTNER,       required: true }
+    closing_agent_address:       { type: address, source: TITLE_PARTNER,       required: true }
+    title_policy_paid_by:        { type: enum,    source: MARKET,              required: true,  values: ["BUYER","SELLER","SPLIT","PER_LOCAL_CUSTOM"] }
+    proration_method:            { type: enum,    source: MARKET,              required: true }
+    occupancy_at_closing:        { type: enum,    source: VERIFIED_DEAL_FACTS, required: true,  values: ["VACANT","OWNER_OCCUPIED","TENANT_OCCUPIED_LEASE","TENANT_OCCUPIED_MTM"] }
+    lease_documents_attached:    { type: boolean, source: VERIFIED_DEAL_FACTS, required: true,  validation: "true required when occupancy is tenant-occupied" }
+    access_terms:                { type: text,    source: APPROVED_ENVELOPE,   required: true }
+    assignment_permitted:        { type: boolean, source: "TEMPLATE_CLAUSE",   required: true,  validation: "reflects the protected clause; the system reports it, never sets it" }
+    marketing_rights_summary:    { type: text,    source: "TEMPLATE_CLAUSE",   required: true,  validation: "reported from the protected clause" }
+
+  assignment_document:
+    assignor_legal_name:         { type: string,  source: IDENTITY,            required: true }
+    assignee_legal_name:         { type: string,  source: BUYER_RECORD,        required: true,  validation: "verified buyer entity of record" }
+    assignee_signer_name:        { type: string,  source: BUYER_RECORD,        required: true }
+    underlying_contract_ref:     { type: string,  source: "EXECUTED_CONTRACT", required: true,  validation: "contract ID and document hash" }
+    assignment_fee_amount:       { type: usd,     source: APPROVED_ENVELOPE,   required: true,  validation: "residual from Stage 11; disclosed per disclosure_matrix" }
+    assignment_fee_payable_at:   { type: enum,    source: APPROVED_ENVELOPE,   required: true,  values: ["CLOSING_THROUGH_SETTLEMENT"] }
+    assignee_deposit_amount:     { type: usd,     source: APPROVED_ENVELOPE,   required: true }
+    assignee_deposit_due_date:   { type: date,    source: APPROVED_ENVELOPE,   required: true }
+
+  disclosures:
+    # Content is protected text from the certified pack. These fields record delivery only.
+    disclosure_block_ids:        { type: array,   source: "MARKET_PACK",       required: true }
+    delivered_at:                { type: datetime,source: SYSTEM_CLOCK,        required: true }
+    delivery_method:             { type: enum,    source: "DELIVERY_RECORD",   required: true }
+    acknowledged_at:             { type: datetime,source: "SIGNATURE_RECORD",  required: false }
+    acknowledged_by:             { type: string,  source: "SIGNATURE_RECORD",  required: false }
+
+validation_rules:
+  - "Any required field resolving to null blocks the render. No blank lines in a legal document."
+  - "purchase_price > approved maximum contract price is a hard failure, not a warning."
+  - "earnest_money_holder may never be the operator or an operator-controlled account."
+  - "legal_description is copied from title or a recorded deed; the model may not compose, reconstruct, correct, or infer it."
+  - "assignment_permitted and marketing_rights_summary are read from the protected clause; the system reports what the clause says and never asserts a right the clause does not grant."
+  - "Derived deadlines recompute from the current effective date and are rewritten on every amendment."
+  - "Every filled value records its source record ID, retrieval time, and the approval that authorized it."
+  - "A field whose canonical source is HUMAN_AUTHORED cannot be populated by a model under any circumstance."
+  - "Rendering emits a field-by-field provenance manifest alongside the document hash."

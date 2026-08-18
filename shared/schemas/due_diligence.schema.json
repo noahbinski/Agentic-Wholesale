@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/due_diligence.schema.json",
+  "title": "Due Diligence and Title Register",
+  "description": "Stage 14. Every exception assigned and dated. No AI interpretation substitutes for a title or attorney determination.",
+  "type": "object",
+  "required": ["register_id", "deal_id", "contract_id", "title_order", "items", "updated_economics", "status", "created_at"],
+  "properties": {
+    "register_id": { "type": "string" },
+    "deal_id": { "type": "string" },
+    "contract_id": { "type": "string" },
+    "property_id": { "type": "string" },
+
+    "title_order": {
+      "type": "object",
+      "required": ["ordered_at", "closing_agent"],
+      "properties": {
+        "ordered_at": { "type": "string", "format": "date-time" },
+        "closing_agent": { "type": "string" },
+        "order_reference": { "type": ["string", "null"] },
+        "commitment_received_at": { "type": ["string", "null"], "format": "date-time" },
+        "commitment_uri": { "type": ["string", "null"] },
+        "commitment_sha256": { "type": ["string", "null"] },
+        "underwriter": { "type": ["string", "null"] },
+        "effective_date": { "type": ["string", "null"], "format": "date" },
+        "sla_breached": { "type": "boolean", "default": false }
+      },
+      "additionalProperties": false
+    },
+
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["item_id", "category", "description", "severity", "owner_role", "status"],
+        "properties": {
+          "item_id": { "type": "string" },
+          "category": {
+            "enum": ["TITLE_EXCEPTION", "LIEN", "JUDGMENT", "TAX", "HOA", "MUNICIPAL_CODE", "PERMIT", "UTILITY", "SURVEY_OR_BOUNDARY", "AUTHORITY_OR_PROBATE", "OCCUPANCY_OR_TENANT", "ACCESS", "CONDITION_OR_INSPECTION", "INSURANCE", "ENVIRONMENTAL", "OTHER"]
+          },
+          "description": { "type": "string" },
+          "source": { "enum": ["TITLE_COMMITMENT", "INSPECTION", "MUNICIPAL_SEARCH", "SELLER_DISCLOSURE", "CONTRACTOR_BID", "OPERATOR_OBSERVATION", "COUNSEL", "OTHER"] },
+          "evidence_ids": { "type": "array", "items": { "type": "string" } },
+          "citation": { "type": ["string", "null"], "description": "Exception number, instrument, or document reference." },
+          "severity": { "enum": ["DEAL_KILLING", "MATERIAL", "MINOR", "INFORMATIONAL"] },
+          "curable": { "enum": ["YES", "NO", "UNKNOWN"] },
+          "cure_plan": { "type": ["string", "null"] },
+          "cure_cost_low": { "type": ["number", "null"] },
+          "cure_cost_base": { "type": ["number", "null"] },
+          "cure_cost_high": { "type": ["number", "null"] },
+          "cure_days_estimate": { "type": ["integer", "null"] },
+          "owner_role": { "type": "string", "description": "Who must act: TITLE, COUNSEL, SELLER, CONTRACTOR, OPERATOR, BUYER." },
+          "opened_at": { "type": ["string", "null"], "format": "date-time" },
+          "due_at": { "type": ["string", "null"], "format": "date-time" },
+          "resolved_at": { "type": ["string", "null"], "format": "date-time" },
+          "status": { "enum": ["OPEN", "IN_PROGRESS", "RESOLVED", "WAIVED", "BLOCKING"] },
+          "requires_professional_determination": { "type": "boolean", "default": false },
+          "disclose_to_buyer": { "type": "boolean", "default": true },
+          "deadline_risk": { "enum": ["NONE", "AT_RISK", "PAST_DUE", null] }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "updated_economics": {
+      "type": "object",
+      "required": ["cure_cost_total_base", "revised_max_contract_price", "still_viable"],
+      "properties": {
+        "original_exit_analysis_id": { "type": ["string", "null"] },
+        "revised_exit_analysis_id": { "type": ["string", "null"] },
+        "cure_cost_total_low": { "type": ["number", "null"] },
+        "cure_cost_total_base": { "type": "number" },
+        "cure_cost_total_high": { "type": ["number", "null"] },
+        "revised_rehab_base": { "type": ["number", "null"] },
+        "revised_max_contract_price": { "type": ["number", "null"] },
+        "revised_expected_fee": { "type": ["number", "null"] },
+        "still_viable": { "type": "boolean" },
+        "renegotiation_required": { "type": "boolean" },
+        "recommended_action": { "enum": ["PROCEED", "RENEGOTIATE", "EXTEND", "CANCEL", "ESCALATE", null] }
+      },
+      "additionalProperties": false
+    },
+
+    "access": {
+      "type": "object",
+      "properties": {
+        "interior_access_obtained": { "type": ["boolean", "null"] },
+        "access_attempts": { "type": ["integer", "null"] },
+        "access_denied": { "type": ["boolean", "null"] },
+        "access_deadline": { "type": ["string", "null"], "format": "date-time" },
+        "inspection_completed_at": { "type": ["string", "null"], "format": "date-time" },
+        "inspection_report_ids": { "type": "array", "items": { "type": "string" } },
+        "contractor_bid_ids": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+
+    "sufficient_for_truthful_marketing": {
+      "type": "boolean",
+      "description": "Disposition is gated on this, not on contract execution alone."
+    },
+    "open_items_for_buyer_disclosure": { "type": "array", "items": { "type": "string" } },
+
+    "cure_plan_narrative": { "type": ["string", "null"] },
+    "status": { "enum": ["OPEN", "CLEAR_TO_MARKET", "BLOCKED", "CANCELLED"] },
+    "reason_codes": { "type": "array", "items": { "type": "string" } },
+    "created_at": { "type": "string", "format": "date-time" },
+    "updated_at": { "type": ["string", "null"], "format": "date-time" }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Approval",
+  "type": "object",
+  "required": [
+    "approval_id",
+    "action",
+    "artifact_sha256",
+    "actor_id",
+    "actor_role",
+    "approved_at",
+    "expires_at",
+    "scope"
+  ],
+  "properties": {
+    "approval_id": {
+      "type": "string"
+    },
+    "action": {
+      "type": "string"
+    },
+    "artifact_sha256": {
+      "type": "string"
+    },
+    "actor_id": {
+      "type": "string"
+    },
+    "actor_role": {
+      "type": "string"
+    },
+    "approved_at": {
+      "type": "string"
+    },
+    "expires_at": {
+      "type": "string"
+    },
+    "scope": {
+      "type": "object"
+    },
+    "comments": {
+      "type": "string"
+    },
+    "auth_assurance": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

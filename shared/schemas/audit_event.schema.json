@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/audit_event.schema.json",
+  "title": "Audit Event",
+  "description": "Append-only security and compliance record. Hash-chained so a gap or an edit is detectable.",
+  "type": "object",
+  "required": ["audit_id", "sequence", "category", "action", "actor", "occurred_at", "outcome", "record_sha256"],
+  "properties": {
+    "audit_id": { "type": "string" },
+    "sequence": { "type": "integer", "minimum": 0, "description": "Monotonic per organization. A gap is an integrity failure." },
+    "previous_record_sha256": { "type": ["string", "null"] },
+    "record_sha256": { "type": "string", "description": "Hash over this record plus previous_record_sha256." },
+
+    "category": {
+      "enum": [
+        "AUTHENTICATION", "AUTHORIZATION", "ACCESS", "DATA_ACCESS", "SOURCE_ACCESS",
+        "POLICY_CHANGE", "TEMPLATE_CHANGE", "MODEL_CALL", "TOOL_CALL", "APPROVAL",
+        "OVERRIDE", "STATE_TRANSITION", "EXTERNAL_ACTION", "DOCUMENT", "FINANCIAL",
+        "RETENTION", "DELETION", "SECURITY_INCIDENT", "COMPLIANCE_EVENT"
+      ]
+    },
+    "action": { "type": "string" },
+    "outcome": { "enum": ["SUCCESS", "DENIED", "FAILED", "BLOCKED", "LOCKED"] },
+    "occurred_at": { "type": "string", "format": "date-time" },
+
+    "actor": {
+      "type": "object",
+      "required": ["kind", "identity"],
+      "properties": {
+        "kind": { "enum": ["HUMAN", "SERVICE", "AGENT", "WORKFLOW", "EXTERNAL", "SCHEDULER"] },
+        "identity": { "type": "string" },
+        "role": { "type": ["string", "null"] },
+        "auth_assurance": { "type": ["string", "null"], "description": "e.g. MFA_HARDWARE_KEY, MFA_TOTP, SERVICE_TOKEN." },
+        "session_id": { "type": ["string", "null"] },
+        "source_ip_hash": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "target": {
+      "type": "object",
+      "properties": {
+        "resource_type": { "type": ["string", "null"] },
+        "resource_id": { "type": ["string", "null"] },
+        "organization_id": { "type": ["string", "null"] },
+        "market_id": { "type": ["string", "null"] },
+        "deal_id": { "type": ["string", "null"] },
+        "field_names": { "type": "array", "items": { "type": "string" } },
+        "record_count": { "type": ["integer", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "purpose": { "type": ["string", "null"], "description": "Required for DATA_ACCESS on CONTACT_PII or SENSITIVE_CONTEXT." },
+    "pii_classes_accessed": { "type": "array", "items": { "type": "string" } },
+
+    "change": {
+      "type": ["object", "null"],
+      "properties": {
+        "before_sha256": { "type": ["string", "null"] },
+        "after_sha256": { "type": ["string", "null"] },
+        "diff_uri": { "type": ["string", "null"] },
+        "version_from": { "type": ["string", "null"] },
+        "version_to": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "model_call": {
+      "type": ["object", "null"],
+      "properties": {
+        "model_version": { "type": "string" },
+        "prompt_version": { "type": ["string", "null"] },
+        "stage": { "type": ["string", "null"] },
+        "input_tokens": { "type": ["integer", "null"] },
+        "output_tokens": { "type": ["integer", "null"] },
+        "cost_usd": { "type": ["number", "null"] },
+        "latency_ms": { "type": ["integer", "null"] },
+        "abstained": { "type": ["boolean", "null"] },
+        "pii_classes_in_context": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+
+    "tool_call": {
+      "type": ["object", "null"],
+      "properties": {
+        "tool_name": { "type": "string" },
+        "stage": { "type": ["string", "null"] },
+        "allowlisted": { "type": "boolean" },
+        "arguments_sha256": { "type": ["string", "null"] },
+        "refused_reason": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "financial": {
+      "type": ["object", "null"],
+      "properties": {
+        "amount_usd": { "type": ["number", "null"] },
+        "kind": { "type": ["string", "null"] },
+        "two_person_approval_id": { "type": ["string", "null"] },
+        "wire_lock_state": { "type": ["string", "null"] },
+        "note": { "type": ["string", "null"], "description": "Never contains account or routing details." }
+      },
+      "additionalProperties": false
+    },
+
+    "approval_id": { "type": ["string", "null"] },
+    "correlation_id": { "type": ["string", "null"] },
+    "event_id": { "type": ["string", "null"], "description": "The domain event this audit record accompanies, when applicable." },
+    "reason_codes": { "type": "array", "items": { "type": "string" } },
+    "policy_versions": { "type": "array", "items": { "type": "string" } },
+    "note": { "type": ["string", "null"] }
+  },
+  "additionalProperties": false
+}

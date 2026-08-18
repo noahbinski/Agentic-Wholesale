@@ -1,0 +1,103 @@
+# Canonical property-type vocabulary. Source-specific values map INTO this list.
+# A source value that does not map is null with a reason, never guessed.
+version: "1.0"
+
+canonical_types:
+  SFR_DETACHED:        { residential: true,  units: 1,     description: "Single-family detached" }
+  SFR_ATTACHED:        { residential: true,  units: 1,     description: "Townhouse or rowhouse, fee simple" }
+  CONDO:               { residential: true,  units: 1,     description: "Condominium unit" }
+  COOP:                { residential: true,  units: 1,     description: "Cooperative share" }
+  DUPLEX:              { residential: true,  units: 2 }
+  TRIPLEX:             { residential: true,  units: 3 }
+  FOURPLEX:            { residential: true,  units: 4 }
+  MULTIFAMILY_5PLUS:   { residential: true,  units: null,  description: "Five or more units; commercial financing" }
+  MANUFACTURED_REAL:   { residential: true,  units: 1,     description: "Manufactured home, title retired, taxed as real property" }
+  MANUFACTURED_CHATTEL: { residential: true,  units: 1,     description: "Manufactured home on personal-property title" }
+  MOBILE_HOME_PARK_LOT: { residential: true,  units: 1 }
+  MODULAR:             { residential: true,  units: 1 }
+  LAND_RESIDENTIAL:    { residential: false, units: 0,     description: "Vacant residential land" }
+  LAND_OTHER:          { residential: false, units: 0 }
+  COMMERCIAL:          { residential: false, units: null }
+  MIXED_USE:           { residential: false, units: null }
+  INDUSTRIAL:          { residential: false, units: null }
+  OTHER:               { residential: null,  units: null,  description: "Recognized but outside the taxonomy" }
+  UNKNOWN:             { residential: null,  units: null,  description: "Not determined from evidence. Never a default." }
+
+# Groups referenced by market configuration and buy boxes.
+groups:
+  RESIDENTIAL_1_4: ["SFR_DETACHED", "SFR_ATTACHED", "CONDO", "DUPLEX", "TRIPLEX", "FOURPLEX", "MODULAR", "MANUFACTURED_REAL"]
+  SFR_ONLY: ["SFR_DETACHED", "SFR_ATTACHED"]
+  SMALL_MULTIFAMILY: ["DUPLEX", "TRIPLEX", "FOURPLEX"]
+  ATTACHED_WITH_ASSOCIATION: ["CONDO", "COOP", "SFR_ATTACHED"]
+
+# Types requiring extra handling regardless of whether the market allows them.
+special_handling:
+  COOP:
+    reason: "Share interest, not real property. Board approval, different closing and financing."
+    default_excluded: true
+  MANUFACTURED_CHATTEL:
+    reason: "Personal-property title. Different conveyance, lien, and financing path."
+    default_excluded: true
+  MOBILE_HOME_PARK_LOT:
+    reason: "Lot rent, park approval, and title questions."
+    default_excluded: true
+  MULTIFAMILY_5PLUS:
+    reason: "Commercial financing and a separate buyer pool. New product lane."
+    default_excluded: true
+  MIXED_USE:
+    reason: "Commercial component changes financing, zoning, and buyer pool."
+    default_excluded: true
+  CONDO:
+    reason: "HOA estoppel, right of first refusal, litigation, and lending restrictions."
+    requires: ["HOA_DOCUMENT_REVIEW", "ROFR_CHECK", "LENDING_WARRANTABILITY_CHECK"]
+
+# Source-value normalization. Each key is the raw source string, lowercased and trimmed.
+# Unmapped values resolve to null with a reason code, and the raw value is preserved.
+source_mappings:
+  redfin:
+    "single family residential": SFR_DETACHED
+    "single family": SFR_DETACHED
+    "townhouse": SFR_ATTACHED
+    "condo/co-op": CONDO
+    "condo": CONDO
+    "multi-family (2-4 unit)": SMALL_MULTIFAMILY_AMBIGUOUS
+    "multi-family (5+ unit)": MULTIFAMILY_5PLUS
+    "vacant land": LAND_RESIDENTIAL
+    "mobile/manufactured home": MANUFACTURED_AMBIGUOUS
+    "other": OTHER
+  zillow:
+    "single_family": SFR_DETACHED
+    "townhouse": SFR_ATTACHED
+    "condo": CONDO
+    "apartment": OTHER
+    "multi_family": SMALL_MULTIFAMILY_AMBIGUOUS
+    "manufactured": MANUFACTURED_AMBIGUOUS
+    "lot": LAND_RESIDENTIAL
+    "home_type_unknown": UNKNOWN
+  homes:
+    "single family home": SFR_DETACHED
+    "townhome": SFR_ATTACHED
+    "condominium": CONDO
+    "multi family": SMALL_MULTIFAMILY_AMBIGUOUS
+    "manufactured home": MANUFACTURED_AMBIGUOUS
+    "land": LAND_RESIDENTIAL
+
+# Values that are genuinely ambiguous at the source and must be resolved by unit count,
+# assessor data, or title before use. They are NOT canonical types.
+ambiguous_sentinels:
+  SMALL_MULTIFAMILY_AMBIGUOUS:
+    resolve_by: ["ASSESSOR_UNIT_COUNT", "TITLE_LEGAL_DESCRIPTION", "MUNICIPAL_RECORD"]
+    reason_code: "DATA_QUALITY.SOURCE_CONFLICT_UNRESOLVED"
+    blocks: ["BINDING_OFFER"]
+  MANUFACTURED_AMBIGUOUS:
+    resolve_by: ["TITLE_STATUS_CHECK", "ASSESSOR_CLASSIFICATION"]
+    reason_code: "DATA_QUALITY.SOURCE_CONFLICT_UNRESOLVED"
+    blocks: ["BINDING_OFFER", "COMP_INCLUSION"]
+    note: "Real vs chattel changes conveyance entirely. Never assume real property."
+
+rules:
+  unmapped_source_value_action: "SET_NULL_WITH_REASON_AND_PRESERVE_RAW"
+  guessing_prohibited: true
+  comp_matching_requires_same_canonical_type: true
+  ambiguous_sentinel_cannot_be_a_comp: true
+  type_change_between_runs_flags_conflict: true

@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/canonical_property.schema.json",
+  "title": "Canonical Property",
+  "description": "Stage 02 output. One property, many source assertions. Source-specific status, price, timestamp, URL, and identifier survive intact.",
+  "type": "object",
+  "required": [
+    "property_id", "market_id", "identity_confidence", "address", "contributing_source_record_ids",
+    "source_assertions", "resolution_version", "created_at"
+  ],
+  "properties": {
+    "property_id": { "type": "string" },
+    "market_id": { "type": "string" },
+    "market_configuration_sha256": { "type": ["string", "null"] },
+    "identity_confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "identity_reason_codes": { "type": "array", "items": { "type": "string" } },
+    "in_approved_footprint": { "type": ["boolean", "null"] },
+
+    "address": {
+      "type": "object",
+      "required": ["normalized_line_1", "city", "state_code", "postal_code", "normalization_version"],
+      "properties": {
+        "normalized_line_1": { "type": ["string", "null"] },
+        "unit_designator": { "type": ["string", "null"] },
+        "unit_number": { "type": ["string", "null"] },
+        "city": { "type": ["string", "null"] },
+        "county": { "type": ["string", "null"] },
+        "state_code": { "type": ["string", "null"] },
+        "postal_code": { "type": ["string", "null"] },
+        "postal_code_plus4": { "type": ["string", "null"] },
+        "latitude": { "type": ["number", "null"] },
+        "longitude": { "type": ["number", "null"] },
+        "geocode_precision": { "enum": ["ROOFTOP", "PARCEL_CENTROID", "INTERPOLATED", "ZIP_CENTROID", "UNKNOWN", null] },
+        "normalization_version": { "type": "string" },
+        "raw_variants": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+
+    "parcel": {
+      "type": "object",
+      "properties": {
+        "apn": { "type": ["string", "null"] },
+        "apn_normalized": { "type": ["string", "null"] },
+        "county_fips": { "type": ["string", "null"] },
+        "legal_description_available": { "type": "boolean" },
+        "parcel_conflict": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+
+    "physical": {
+      "description": "Every leaf is a field_provenance.schema.json object.",
+      "type": "object",
+      "properties": {
+        "property_type": { "$ref": "field_provenance.schema.json" },
+        "property_type_raw_values": { "type": "array", "items": { "type": "string" } },
+        "unit_count": { "$ref": "field_provenance.schema.json" },
+        "bedrooms": { "$ref": "field_provenance.schema.json" },
+        "bathrooms": { "$ref": "field_provenance.schema.json" },
+        "living_area_sqft": { "$ref": "field_provenance.schema.json" },
+        "lot_area_sqft": { "$ref": "field_provenance.schema.json" },
+        "year_built": { "$ref": "field_provenance.schema.json" },
+        "stories": { "$ref": "field_provenance.schema.json" },
+        "garage_spaces": { "$ref": "field_provenance.schema.json" },
+        "basement": { "$ref": "field_provenance.schema.json" },
+        "pool": { "$ref": "field_provenance.schema.json" },
+        "hoa_present": { "$ref": "field_provenance.schema.json" },
+        "septic_or_well": { "$ref": "field_provenance.schema.json" }
+      },
+      "additionalProperties": false
+    },
+
+    "canonical_listing_view": {
+      "description": "A VIEW derived by precedence. It never replaces source_assertions.",
+      "type": "object",
+      "properties": {
+        "status": { "enum": ["ACTIVE", "ACTIVE_UNDER_CONTRACT", "PENDING", "CONTINGENT", "SOLD", "WITHDRAWN", "EXPIRED", "CANCELED", "COMING_SOON", "OFF_MARKET", "FORECLOSURE_PROCESS", "UNKNOWN"] },
+        "status_as_of": { "type": ["string", "null"], "format": "date-time" },
+        "list_price": { "type": ["number", "null"] },
+        "list_price_as_of": { "type": ["string", "null"], "format": "date-time" },
+        "precedence_rule": { "type": "string" },
+        "status_conflict_present": { "type": "boolean" },
+        "price_conflict_present": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+
+    "source_assertions": {
+      "description": "One entry per contributing source. Never merged away.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["source_id", "source_record_id", "fetched_at", "permitted_use_decision"],
+        "properties": {
+          "source_id": { "type": "string" },
+          "source_record_id": { "type": "string" },
+          "actor_id": { "type": ["string", "null"] },
+          "apify_run_id": { "type": ["string", "null"] },
+          "source_listing_id": { "type": ["string", "null"] },
+          "source_url": { "type": ["string", "null"] },
+          "source_status_raw": { "type": ["string", "null"] },
+          "source_status_canonical": { "type": ["string", "null"] },
+          "source_price": { "type": ["number", "null"] },
+          "source_price_kind": { "enum": ["LIST", "SOLD", "ESTIMATE", "RENT", "UNKNOWN", null] },
+          "source_observed_at": { "type": ["string", "null"], "format": "date-time" },
+          "fetched_at": { "type": "string", "format": "date-time" },
+          "raw_object_uri": { "type": ["string", "null"] },
+          "raw_sha256": { "type": ["string", "null"] },
+          "rights_profile_id": { "type": ["string", "null"] },
+          "permitted_use_decision": { "enum": ["ALLOW", "DENY", "QUARANTINE", "NEEDS_HUMAN"] },
+          "evidence_tier": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "listing_events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["event_type", "observed_at", "source_id"],
+        "properties": {
+          "event_type": { "enum": ["LISTED", "PRICE_CHANGE", "STATUS_CHANGE", "RELISTED", "BROKERAGE_CHANGE", "WITHDRAWN", "SOLD_CANDIDATE"] },
+          "observed_at": { "type": "string", "format": "date-time" },
+          "source_id": { "type": "string" },
+          "source_record_id": { "type": ["string", "null"] },
+          "from_value": {},
+          "to_value": {},
+          "evidence_tier": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "sold_candidates": {
+      "description": "Portal sold records. NEVER verified sale facts until corroborated.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source_record_id", "verification_state"],
+        "properties": {
+          "source_record_id": { "type": "string" },
+          "sold_price": { "type": ["number", "null"] },
+          "sold_date": { "type": ["string", "null"] },
+          "verification_state": { "enum": ["CANDIDATE_ONLY", "CORROBORATED", "CONTRADICTED"] },
+          "corroborating_source_ids": { "type": "array", "items": { "type": "string" } }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "contributing_source_record_ids": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+    "duplicate_cluster_id": { "type": ["string", "null"] },
+    "flags": {
+      "type": "array",
+      "items": { "enum": ["POSSIBLE_MULTI_UNIT", "POSSIBLE_CONDO", "POSSIBLE_MOBILE_HOME", "POSSIBLE_PARCEL_SPLIT", "AMBIGUOUS_PROPERTY_TYPE", "GEOCODE_LOW_PRECISION", "OUT_OF_FOOTPRINT", "STALE_EVIDENCE"] }
+    },
+    "resolution_version": { "type": "string" },
+    "created_at": { "type": "string", "format": "date-time" },
+    "updated_at": { "type": ["string", "null"], "format": "date-time" }
+  },
+  "additionalProperties": false
+}

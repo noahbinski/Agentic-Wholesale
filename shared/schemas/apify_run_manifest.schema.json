@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Apify Run Manifest",
+  "type": "object",
+  "required": [
+    "manifest_version",
+    "actor_id",
+    "apify_run_id",
+    "dataset_id",
+    "market_id",
+    "source_id",
+    "purpose",
+    "input_sha256",
+    "raw_object_uri",
+    "raw_sha256",
+    "item_count",
+    "schema_fingerprint",
+    "status",
+    "started_at",
+    "completed_at"
+  ],
+  "properties": {
+    "manifest_version": {
+      "type": "string"
+    },
+    "actor_id": {
+      "type": "string"
+    },
+    "actor_build": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "task_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "apify_run_id": {
+      "type": "string"
+    },
+    "dataset_id": {
+      "type": "string"
+    },
+    "market_id": {
+      "type": "string"
+    },
+    "market_configuration_sha256": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_id": {
+      "type": "string"
+    },
+    "source_registry_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "input_sha256": {
+      "type": "string"
+    },
+    "raw_object_uri": {
+      "type": "string"
+    },
+    "raw_sha256": {
+      "type": "string"
+    },
+    "item_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "adapted_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "rejected_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "schema_fingerprint": {
+      "type": "string"
+    },
+    "cost_usd": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "status": {
+      "enum": [
+        "STARTING",
+        "RUNNING",
+        "SUCCEEDED_PENDING_SNAPSHOT",
+        "QUARANTINED",
+        "FAILED",
+        "COMPLETE",
+        "LOCAL_DEVELOPMENT_COMPLETE"
+      ]
+    },
+    "started_at": {
+      "type": "string"
+    },
+    "completed_at": {
+      "type": "string"
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false
+}

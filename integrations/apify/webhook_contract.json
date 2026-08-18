@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Internal Apify Run Webhook Envelope",
+  "description": "Normalize the provider webhook into this internal envelope after signature/token validation. Preserve the complete provider payload by immutable raw-object reference.",
+  "type": "object",
+  "required": [
+    "event_id",
+    "received_at",
+    "actor_id",
+    "apify_run_id",
+    "event_type",
+    "provider_payload_sha256",
+    "idempotency_key"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string"
+    },
+    "received_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "actor_id": {
+      "type": "string"
+    },
+    "apify_run_id": {
+      "type": "string"
+    },
+    "task_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "dataset_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "event_type": {
+      "enum": [
+        "ACTOR.RUN.SUCCEEDED",
+        "ACTOR.RUN.FAILED",
+        "ACTOR.RUN.ABORTED",
+        "ACTOR.RUN.TIMED_OUT",
+        "UNKNOWN"
+      ]
+    },
+    "provider_payload_uri": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "provider_payload_sha256": {
+      "type": "string"
+    },
+    "idempotency_key": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

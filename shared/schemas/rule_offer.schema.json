@@ -1,0 +1,251 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/rule_offer.schema.json",
+  "title": "Rule Offer",
+  "description": "Stage 05/11. The practitioner offer rule as computed, followed by the buyer pressure test. The formula itself is declared in _config/underwriting/offer_model.yaml:formula.expression and copied onto every artifact. Emitted by engine/underwriting/offer_model.py:RuleOffer.to_dict(). Every step is recorded rather than a single number, so an operator can read back the ARV used, the regime that set the factor, which repair basis controlled, both ceilings, and which of the two won. A blocked offer is a first-class artifact and satisfies this same contract.",
+  "type": "object",
+  "required": [
+    "offer_id", "property_id", "model_version", "policy_version", "stage", "formula",
+    "arv", "discount_factor", "repairs", "desired_fee_usd",
+    "buyer_price_ceiling", "rule_mao", "buyer_pressure_test", "controlling",
+    "steps", "discrepancy_control", "viable", "blocks", "warnings",
+    "reason_codes", "created_at"
+  ],
+  "properties": {
+    "offer_id": { "type": "string" },
+    "property_id": { "type": "string" },
+    "model_version": { "type": "string", "description": "engine/underwriting/offer_model.py:CALCULATION_VERSION." },
+    "policy_version": { "type": "string", "description": "The version of _config/underwriting/offer_model.yaml this run consumed." },
+    "stage": {
+      "enum": ["PRELIMINARY", "FINAL"],
+      "description": "The stage whose rules priced this offer. A preliminary offer can be viable and still be one the final gates never ran against, which is why engine/underwriting/offer_model.py:require_offer_deliverable refuses to deliver it."
+    },
+    "formula": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The rule as applied, copied from its canonical home at _config/underwriting/offer_model.yaml:formula.expression so a past decision can be read back without the config. The engine never states it in its own wording; an artifact that cannot name the arithmetic that produced it is not a usable record."
+    },
+
+    "arv": {
+      "type": "object",
+      "description": "Step 1. The top-of-market ceiling the rule starts from.",
+      "required": ["value", "basis"],
+      "properties": {
+        "value": { "type": ["number", "null"], "description": "Null when the rule had no ARV to start from." },
+        "basis": { "type": "string", "description": "Which comp figure was used, e.g. COMP_CONSERVATIVE_CASE. Alternatives are enumerated in offer_model.yaml:formula.arv_basis_alternatives." }
+      },
+      "additionalProperties": false
+    },
+
+    "discount_factor": {
+      "type": "object",
+      "description": "Step 2. The investor margin multiplier for the approved market regime. An unset regime yields null and blocks; it never falls back to the baseline.",
+      "required": ["value", "regime", "basis"],
+      "properties": {
+        "value": { "type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 1 },
+        "regime": { "type": ["string", "null"], "description": "The market regime key from offer_model.yaml:discount_factor.regimes, as recorded on the market record." },
+        "basis": { "type": ["string", "null"], "description": "Why this factor. PER_DEAL_OVERRIDE:<approval_id> when an approved override lowered it." }
+      },
+      "additionalProperties": false
+    },
+
+    "repairs": {
+      "type": "object",
+      "description": "Step 3. The repair figure the rule deducted, and which estimate produced it.",
+      "required": ["value", "basis"],
+      "properties": {
+        "value": { "type": ["number", "null"], "minimum": 0 },
+        "basis": {
+          "description": "Null when no estimate was eligible to support an offer, which blocks the rule.",
+          "enum": [
+            "COMPONENT_SCOPE", "STRATEGY_SQFT_MULTIPLIER",
+            "COMPONENT_SCOPE_HIGHER", "STRATEGY_SQFT_MULTIPLIER_HIGHER",
+            null
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+
+    "desired_fee_usd": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Step 4. An INPUT to the rule that lowers the offer, not the realized fee. The realized figure is controlling.implied_fee_usd."
+    },
+
+    "buyer_price_ceiling": {
+      "type": ["number", "null"],
+      "description": "What the END BUYER pays, before the fee is carved out. The seller-side numbers are this minus the fee. Recorded because the buyer floor is tested here, not at the seller's price."
+    },
+
+    "rule_mao": {
+      "type": ["number", "null"],
+      "description": "The unrounded rule ceiling before the buyer pressure test could move it."
+    },
+
+    "buyer_pressure_test": {
+      "description": "Step 5. What the end buyer clears at the rule price. Null when the rule blocked before step 5, or when the test is disabled in policy.",
+      "type": ["object", "null"],
+      "required": [
+        "required_profit_usd", "buyer_net_profit_at_rule_price",
+        "price_satisfying_floor", "passed", "adjustment_required_usd",
+        "holding_months", "components"
+      ],
+      "properties": {
+        "required_profit_usd": { "type": "number", "minimum": 0, "description": "offer_model.yaml:buyer_pressure_test.minimum_buyer_net_profit_usd." },
+        "buyer_net_profit_at_rule_price": { "type": ["number", "null"] },
+        "price_satisfying_floor": { "type": ["number", "null"], "description": "The buyer price at which the floor is exactly met." },
+        "passed": { "type": "boolean" },
+        "adjustment_required_usd": { "type": ["number", "null"], "description": "Null when the test passed. Otherwise how far the buyer price had to come down; the offer follows it one for one." },
+        "holding_months": { "type": ["number", "null"] },
+        "components": {
+          "type": "object",
+          "description": "The buyer cost stack at the tested price, from exit_models.yaml. Present so a reviewer can see what consumed the margin.",
+          "required": [
+            "buyer_price_tested", "holding_cost", "financing_cost",
+            "buyer_acquisition_cost", "buyer_resale_cost"
+          ],
+          "properties": {
+            "buyer_price_tested": { "type": "number" },
+            "holding_cost": { "type": "number" },
+            "financing_cost": { "type": "number" },
+            "buyer_acquisition_cost": { "type": "number" },
+            "buyer_resale_cost": { "type": "number" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+
+    "controlling": {
+      "type": "object",
+      "description": "The price that governs, and why. Rounded DOWN per policy: rounding a maximum to nearest can raise it above what the arithmetic supports.",
+      "required": ["mao", "basis", "implied_fee_usd"],
+      "properties": {
+        "mao": { "type": ["number", "null"] },
+        "basis": {
+          "enum": ["RULE_MAO", "BUYER_PRESSURE_TEST", "NONE"],
+          "description": "RULE_MAO when the rule price stood. BUYER_PRESSURE_TEST when the buyer floor pulled it down. NONE when the rule never produced a price."
+        },
+        "implied_fee_usd": {
+          "type": ["number", "null"],
+          "description": "What is actually left between the buyer price and the offer. Below offer_model.yaml:desired_wholesale_fee.minimum_usd the deal is not viable."
+        }
+      },
+      "additionalProperties": false
+    },
+
+    "steps": {
+      "type": "array",
+      "description": "The sequence as computed, in order. A blocked offer records the steps it completed before blocking, so zero to four items is a valid blocked artifact. A viable offer records all five. Step numbers, actions, and output labels are declared in offer_model.yaml:sequence.",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": ["step", "action", "inputs", "output", "basis"],
+        "properties": {
+          "step": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "action": { "type": "string", "description": "Action name from offer_model.yaml:sequence." },
+          "inputs": {
+            "type": "object",
+            "description": "The values this step consumed. Shape varies by step, so it is deliberately open.",
+            "additionalProperties": true
+          },
+          "output": {
+            "type": "object",
+            "required": ["label", "value"],
+            "properties": {
+              "label": { "type": "string" },
+              "value": { "type": ["number", "null"] }
+            },
+            "additionalProperties": false
+          },
+          "basis": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "discrepancy_control": {
+      "description": "offer_model.yaml:offer_discrepancy_control as evaluated. Null when the rule never produced a price, so there was nothing to check against the buyer pool. At FINAL a status other than PASSED makes the offer non-viable; at PRELIMINARY it is recorded as a warning, because preliminary underwriting queues rather than prices.",
+      "type": ["object", "null"],
+      "required": ["status", "checks", "blocks", "reason_codes", "manual_comp_review_required"],
+      "properties": {
+        "status": {
+          "enum": ["PASSED", "BLOCKED", "NOT_EVALUATED"],
+          "description": "BLOCKED means the buyer pool was checked and the answer was no. NOT_EVALUATED means nobody checked. Both stop a final offer; only the first is a fact about the market."
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["control", "required", "satisfied", "evidence_present", "detail"],
+            "properties": {
+              "control": { "type": "string", "description": "The key under offer_model.yaml:offer_discrepancy_control this check enforces." },
+              "required": { "type": "boolean", "description": "Whether policy asks for this check on this offer." },
+              "satisfied": { "type": "boolean" },
+              "evidence_present": { "type": "boolean", "description": "False means the fact was never established, which is not the same as established false." },
+              "detail": { "type": "string" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "blocks": { "type": "array", "items": { "type": "string" } },
+        "reason_codes": { "type": "array", "items": { "type": "string" } },
+        "manual_comp_review_required": { "type": "boolean", "description": "True when this offer exceeds manual_comp_review_required_above_usd." },
+        "manual_comp_review_role": { "type": ["string", "null"] },
+        "cell_id": { "type": ["string", "null"] },
+        "cell_level": { "type": ["string", "null"], "description": "The buy-box cell's liquidity level, as buyer_liquidity_model.yaml defines the levels." }
+      },
+      "additionalProperties": false
+    },
+
+    "viable": {
+      "type": "boolean",
+      "description": "True exactly when blocks is empty. A non-viable offer is still a complete artifact."
+    },
+    "blocks": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Why no offer may be made. Non-empty exactly when viable is false."
+    },
+    "warnings": { "type": "array", "items": { "type": "string" } },
+    "reason_codes": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Drawn from shared/taxonomies/reason_codes.md."
+    },
+    "created_at": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "description": "A viable offer ran the whole sequence and blocked on nothing.",
+      "if": { "properties": { "viable": { "const": true } }, "required": ["viable"] },
+      "then": {
+        "properties": {
+          "steps": { "minItems": 5 },
+          "blocks": { "maxItems": 0 }
+        }
+      }
+    },
+    {
+      "description": "A blocked offer must say what blocked it.",
+      "if": { "properties": { "viable": { "const": false } }, "required": ["viable"] },
+      "then": { "properties": { "blocks": { "minItems": 1 } } }
+    },
+    {
+      "description": "NONE means the rule never produced a price, so there is no price and no viable offer.",
+      "if": {
+        "properties": { "controlling": { "properties": { "basis": { "const": "NONE" } }, "required": ["basis"] } },
+        "required": ["controlling"]
+      },
+      "then": {
+        "properties": {
+          "controlling": { "properties": { "mao": { "const": null } } },
+          "viable": { "const": false }
+        }
+      }
+    }
+  ]
+}

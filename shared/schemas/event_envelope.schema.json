@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/event_envelope.schema.json",
+  "title": "Event Envelope",
+  "description": "Every event in orchestration/event_catalog.md uses this envelope. Externally visible actions carry an idempotency key.",
+  "type": "object",
+  "required": [
+    "event_id", "event_type", "event_version", "occurred_at", "recorded_at",
+    "organization_id", "producer", "correlation_id", "payload", "payload_sha256"
+  ],
+  "properties": {
+    "event_id": { "type": "string", "description": "Globally unique. Stable across retries of the same logical event." },
+    "event_type": { "type": "string", "description": "A name from orchestration/event_catalog.md." },
+    "event_version": { "type": "string" },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "recorded_at": { "type": "string", "format": "date-time" },
+
+    "organization_id": { "type": "string" },
+    "market_id": { "type": ["string", "null"] },
+    "market_configuration_sha256": { "type": ["string", "null"] },
+    "deal_id": { "type": ["string", "null"] },
+    "property_id": { "type": ["string", "null"] },
+    "source_id": { "type": ["string", "null"] },
+
+    "producer": {
+      "type": "object",
+      "required": ["kind", "identity"],
+      "properties": {
+        "kind": { "enum": ["SERVICE", "WORKFLOW", "HUMAN", "AGENT", "WEBHOOK", "SCHEDULER"] },
+        "identity": { "type": "string" },
+        "role": { "type": ["string", "null"] },
+        "version": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "correlation_id": { "type": "string", "description": "Ties every event in one logical operation." },
+    "causation_id": { "type": ["string", "null"], "description": "The event_id that directly caused this one." },
+    "workflow_run_id": { "type": ["string", "null"] },
+    "stage": { "type": ["string", "null"] },
+
+    "idempotency_key": {
+      "type": ["string", "null"],
+      "description": "Required for every externally visible action: send, e-sign, title order, payment, source run."
+    },
+    "external_action": { "type": "boolean", "default": false },
+
+    "versions": {
+      "type": "object",
+      "description": "Everything this event's decision depended on.",
+      "properties": {
+        "policy_versions": { "type": "array", "items": { "type": "string" } },
+        "source_registry_version": { "type": ["string", "null"] },
+        "adapter_version": { "type": ["string", "null"] },
+        "calculation_version": { "type": ["string", "null"] },
+        "model_version": { "type": ["string", "null"] },
+        "prompt_version": { "type": ["string", "null"] },
+        "schema_fingerprint": { "type": ["string", "null"] },
+        "template_versions": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+
+    "approval_id": { "type": ["string", "null"] },
+    "reason_codes": { "type": "array", "items": { "type": "string" } },
+
+    "payload": { "type": "object", "description": "Event-specific body. No secrets, no wire details, no raw contact endpoints." },
+    "payload_sha256": { "type": "string" },
+    "payload_uri": { "type": ["string", "null"], "description": "Pointer when the body is too large or must stay in object storage." },
+
+    "pii_classes_present": {
+      "type": "array",
+      "items": { "enum": ["PUBLIC_PROPERTY", "PUBLIC_RECORD_PERSON", "CONTACT_PII", "SENSITIVE_CONTEXT"] },
+      "description": "Drives retention and deletion of the event record itself."
+    },
+    "retention_delete_at": { "type": ["string", "null"], "format": "date-time" }
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": { "properties": { "external_action": { "const": true } }, "required": ["external_action"] },
+      "then": { "required": ["idempotency_key"] }
+    }
+  ]
+}

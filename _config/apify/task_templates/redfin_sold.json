@@ -1,0 +1,17 @@
+{
+  "search": "${TARGET_METRO_OR_CITY}",
+  "searchMode": "SOLD",
+  "maxItems": 100,
+  "endPage": 3,
+  "includeAboveTheFold": false,
+  "includeBelowTheFold": false,
+  "includeParcelBounds": false,
+  "includeBannerData": false,
+  "includeAmenities": false,
+  "includeWalkScore": false,
+  "includeSellsideThreshold": false,
+  "includeFloorplans": false,
+  "proxy": {
+    "useApifyProxy": true
+  }
+}

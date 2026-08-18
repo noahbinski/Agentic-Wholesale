@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Source Record",
+  "type": "object",
+  "required": [
+    "source_record_id",
+    "source_id",
+    "rights_profile_id",
+    "permitted_use_decision",
+    "market_id",
+    "purpose",
+    "fetched_at",
+    "raw_object_uri",
+    "raw_sha256",
+    "schema_fingerprint",
+    "payload"
+  ],
+  "properties": {
+    "source_record_id": {
+      "type": "string"
+    },
+    "source_id": {
+      "type": "string"
+    },
+    "rights_profile_id": {
+      "type": "string"
+    },
+    "permitted_use_decision": {
+      "enum": [
+        "ALLOW",
+        "DENY",
+        "QUARANTINE",
+        "NEEDS_HUMAN"
+      ]
+    },
+    "market_id": {
+      "type": "string"
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "actor_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "apify_run_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "dataset_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_url": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_item_index": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "fetched_at": {
+      "type": "string"
+    },
+    "raw_object_uri": {
+      "type": "string"
+    },
+    "raw_sha256": {
+      "type": "string"
+    },
+    "schema_fingerprint": {
+      "type": "string"
+    },
+    "adapter_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "payload": {
+      "type": "object"
+    },
+    "retention_delete_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false
+}

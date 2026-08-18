@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/outreach_plan.schema.json",
+  "title": "Outreach Plan and Send Request",
+  "description": "Stage 08. The send adapter rejects any request missing a field. Eligibility is re-verified at dispatch, not at queue time.",
+  "type": "object",
+  "required": [
+    "plan_id", "deal_id", "market_id", "market_certification_id", "market_configuration_sha256",
+    "channel", "recipient", "eligibility_decision_id", "eligibility_expires_at",
+    "template_id", "template_version", "draft_sha256", "disclosure_block_ids",
+    "send_window", "idempotency_key", "status", "created_at"
+  ],
+  "properties": {
+    "plan_id": { "type": "string" },
+    "deal_id": { "type": "string" },
+    "property_id": { "type": ["string", "null"] },
+    "market_id": { "type": "string" },
+    "market_certification_id": { "type": "string" },
+    "market_configuration_sha256": { "type": "string" },
+
+    "channel": { "enum": ["CALL", "VOICEMAIL", "EMAIL", "SMS", "MAIL"] },
+    "audience": { "enum": ["LISTING_AGENT", "OWNER", "BUYER", "OTHER_BUSINESS_CONTACT"] },
+    "contact_sequence": { "enum": ["FIRST_CONTACT", "FOLLOW_UP", "REPLY", "SUPPRESSION_CONFIRMATION"] },
+
+    "recipient": {
+      "type": "object",
+      "required": ["contact_id", "entity_id"],
+      "properties": {
+        "contact_id": { "type": "string" },
+        "entity_id": { "type": "string", "description": "Frequency caps and suppression bind at the entity, not the endpoint." },
+        "endpoint_hash": { "type": ["string", "null"], "description": "Hashed address or number. Raw endpoints are not stored in the plan." },
+        "timezone": { "type": ["string", "null"] },
+        "source_rights_permit_contact": { "type": "boolean" },
+        "right_party_confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+      },
+      "additionalProperties": false
+    },
+
+    "eligibility_decision_id": { "type": "string" },
+    "eligibility_expires_at": { "type": "string", "format": "date-time" },
+    "suppression_snapshot_id": { "type": ["string", "null"] },
+    "consent_evidence_id": { "type": ["string", "null"] },
+
+    "template_id": { "type": "string" },
+    "template_version": { "type": "string" },
+    "template_status": { "enum": ["APPROVED"], "description": "Only APPROVED templates may be planned." },
+    "disclosure_block_ids": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+    "merge_field_values": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Resolved deterministically from canonical records. Any unresolved field blocks the render."
+    },
+    "draft_body_uri": { "type": ["string", "null"] },
+    "draft_sha256": { "type": "string" },
+    "draft_zone_text": { "type": ["string", "null"] },
+    "claim_scan": {
+      "type": "object",
+      "properties": {
+        "passed": { "type": "boolean" },
+        "violations": { "type": "array", "items": { "type": "string" } },
+        "scanner_version": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "human_approval_id": { "type": ["string", "null"] },
+    "human_approval_required": { "type": "boolean" },
+
+    "send_window": {
+      "type": "object",
+      "required": ["earliest_at", "latest_at"],
+      "properties": {
+        "earliest_at": { "type": "string", "format": "date-time" },
+        "latest_at": { "type": "string", "format": "date-time" },
+        "recipient_local_window": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+    "frequency_check": {
+      "type": "object",
+      "properties": {
+        "entity_contacts_in_window": { "type": "integer", "minimum": 0 },
+        "cap": { "type": ["integer", "null"] },
+        "passed": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+
+    "idempotency_key": { "type": "string" },
+    "status": { "enum": ["DRAFT", "PENDING_APPROVAL", "APPROVED", "QUEUED", "SENT", "BLOCKED", "CANCELLED", "FAILED"] },
+    "block_reason_codes": { "type": "array", "items": { "type": "string" } },
+
+    "dispatch": {
+      "type": ["object", "null"],
+      "properties": {
+        "revalidated_at": { "type": "string", "format": "date-time" },
+        "revalidation_passed": { "type": "boolean" },
+        "sent_at": { "type": ["string", "null"], "format": "date-time" },
+        "provider": { "type": ["string", "null"] },
+        "provider_message_id": { "type": ["string", "null"] },
+        "delivery_status": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "model_version": { "type": ["string", "null"] },
+    "prompt_version": { "type": ["string", "null"] },
+    "created_at": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false
+}

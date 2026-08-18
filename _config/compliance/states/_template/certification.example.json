@@ -1,0 +1,21 @@
+{
+  "jurisdiction": "STATE / COUNTY / CITY",
+  "business_model": "principal-buyer residential wholesaling",
+  "asset_scope": [
+    "1-4 unit residential"
+  ],
+  "approved_exits": [
+    "assignment",
+    "double_close"
+  ],
+  "approved_sources": [],
+  "approved_channels": [],
+  "counsel": "",
+  "effective_at": "",
+  "review_by": "",
+  "blocking_issues": [
+    "NOT CERTIFIED"
+  ],
+  "status": "draft",
+  "approval_hash": ""
+}

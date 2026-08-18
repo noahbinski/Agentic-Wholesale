@@ -1,0 +1,229 @@
+# Canonical comp selection rules. engine/underwriting/comps.py loads this file.
+# Values are conservative defaults; a market pack may tighten but not loosen them
+# without a recorded approval referencing this version.
+version: "1.1"
+status: "DEFAULT_PENDING_MARKET_CALIBRATION"
+
+candidate_generation:
+  # Broad on purpose. Narrowing happens in hard_filters, with a recorded reason per rejection.
+  max_radius_miles: 3.0
+  max_sale_age_months: 18
+  minimum_candidates_before_filtering: 12
+
+strict_bands:
+  # The practitioner comp discipline: half a mile, ninety days, within 15% on
+  # size, matching bed and bath counts. These are not exclusion filters --
+  # tolerance_ceilings below owns exclusion. They define what a GOOD comp is, and
+  # `min_comps_within_strict_bands` is what forces the valuation to rest on some.
+  #
+  # Kept separate from tolerance_ceilings on purpose. Hard-excluding at half a
+  # mile starves a rural or low-turnover submarket and produces a blocked deal
+  # where an honest wider-radius answer with lower confidence was available. A
+  # comp outside these bands is usable, ranked lower, and counted separately.
+  radius_miles: 0.5
+  sale_age_days: 90
+  # A shifting-rate environment ages a comp faster than the calendar does. The
+  # market regime in target_market.yaml selects which window applies.
+  sale_age_days_by_regime:
+    COLD_OR_DECLINING: 90
+    STANDARD: 90
+    HOT_TIER_1: 90
+    VOLATILE_RATES: 60
+  living_area_sqft_percent: 15
+  bedrooms_delta: 0
+  bathrooms_delta: 0
+  require_same_submarket: true
+  # Preliminary underwriting ranks and queues; blocking it on strict compliance
+  # kills the funnel over a market with slow turnover. Final underwriting is what
+  # precedes a price going to a seller, and there the discipline is the point.
+  min_comps_within_strict_bands:
+    preliminary_underwriting: 1
+    final_underwriting: 3
+  # Below target but above the minimum is a confidence penalty, not a stop.
+  target_comps_within_strict_bands: 3
+  below_target_confidence_penalty: 0.85
+
+comp_count:
+  # Three to five comps. Beyond five, the additional comps are further away or
+  # older by construction -- they are being added because the close ones ran
+  # out, and averaging them in dilutes the set rather than strengthening it.
+  target_min: 3
+  target_max: 5
+  max_comps_used: 5
+  selection_order: "SIMILARITY_DESCENDING"
+  surplus_exclusion_reason_code: "COMP_BEYOND_MAX_COUNT"
+
+renovation_grade:
+  # ARV means "value fully renovated to current market standards", so it must be
+  # measured against sales that were fully renovated. Comping a rehab target
+  # against dated stock understates ARV, and the repair deduction then removes
+  # the same condition gap a second time.
+  #
+  # A distressed sale is not a low ARV comp; it is a comp for the wrong number.
+  enabled: true
+  grades: ["RENOVATED_FULL", "UPDATED_PARTIAL", "ORIGINAL_DATED", "DISTRESSED_OR_TEARDOWN", "UNKNOWN"]
+  excluded_grades: ["DISTRESSED_OR_TEARDOWN"]
+  exclusion_reason_code: "COMP_CONDITION_GRADE_EXCLUDED"
+  similarity_weight_by_grade:
+    RENOVATED_FULL: 1.0
+    UPDATED_PARTIAL: 0.75
+    ORIGINAL_DATED: 0.45
+    UNKNOWN: 0.6
+  # Unknown grade scores between partial and dated rather than at either end,
+  # and never at the renovated value. Absent condition evidence is not evidence
+  # of a renovation.
+  min_renovated_grade_comps:
+    preliminary_underwriting: 0
+    final_underwriting: 2
+  unknown_grade_confidence_penalty: 0.85
+
+hard_filters:
+  # A candidate failing any hard filter is excluded and records an exclusion reason code.
+  same_property_type: true
+  same_legal_use: true
+  arms_length_required: true
+  exclude_transaction_types:
+    - "FORECLOSURE_TRUSTEE_SALE"
+    - "SHERIFF_SALE"
+    - "TAX_DEED"
+    - "INTRAFAMILY_OR_RELATED_PARTY"
+    - "QUITCLAIM_NO_CONSIDERATION"
+    - "ESTATE_BULK_PORTFOLIO"
+    - "REO_BULK_PORTFOLIO"
+  exclude_when_condition_unknown_and_price_outlier: true
+  require_source_record_id: true
+
+preferred_bands:
+  # Used to rank and to compute a similarity penalty, not to hard-exclude.
+  # Aligned to strict_bands above so a comp that satisfies the practitioner rule
+  # also scores at the top of the ranking. A comp at 0.4 miles sold last month
+  # should not rank level with one at 0.9 miles sold in the spring.
+  radius_miles: 0.5
+  sale_age_months: 3
+  living_area_sqft_percent: 15
+  lot_area_sqft_percent: 50
+  year_built_years: 15
+  bedrooms_delta: 1
+  bathrooms_delta: 1.0
+
+similarity:
+  # Similarity averages the dimensions it can actually compare. Without a
+  # completeness penalty that arithmetic rewards ignorance: a candidate with one
+  # known attribute that happens to match exactly averages to 1.0 and outranks a
+  # fully described comp that differs slightly on six.
+  #
+  # The score is multiplied by (evaluable_dimensions / total_dimensions), floored
+  # so a thin-but-plausible comp is demoted rather than erased. A comp is still
+  # excluded by the hard filters and the minimum-evidence check, never by this.
+  completeness_penalty_enabled: true
+  completeness_floor: 0.5
+  minimum_evaluable_dimensions: 2
+
+tolerance_ceilings:
+  # A candidate outside a ceiling requires an explicit human exception approval.
+  # Tightened toward the practitioner discipline without collapsing onto it: the
+  # strict bands are where the valuation must rest, these are where a comp stops
+  # being admissible at all.
+  radius_miles: 2.0
+  sale_age_months: 12
+  living_area_sqft_percent: 30
+  lot_area_sqft_percent: 150
+  year_built_years: 30
+  bedrooms_delta: 2
+  bathrooms_delta: 2.0
+
+adjustments:
+  # Adjustments are bounded so that a comp set cannot be rescued by arithmetic.
+  method: "PAIRED_BAND_ADJUSTMENT"
+  max_total_net_adjustment_percent: 15
+  max_total_gross_adjustment_percent: 25
+  max_single_adjustment_percent: 10
+  time_adjustment:
+    enabled: true
+    source: "MARKET_PRICE_INDEX_OR_MEDIAN_TREND"
+    max_annualized_percent: 12
+    require_dated_evidence: true
+  condition_adjustment:
+    enabled: true
+    requires: ["PHOTO_EVIDENCE", "INSPECTION_NOTE", "CONTRACTOR_INPUT", "LISTING_REMARK_EXTRACT"]
+    max_percent: 10
+  concession_adjustment:
+    enabled: true
+    treat_unknown_concessions_as: "UNADJUSTED_WITH_CONFIDENCE_PENALTY"
+
+minimum_evidence:
+  # Fail closed. Below these thresholds the stage returns blocked, not a wider range.
+  preliminary_underwriting:
+    min_comps: 3
+    min_corroborated_comps: 0
+    max_dispersion_coefficient_of_variation: 0.30
+  final_underwriting:
+    min_comps: 4
+    min_corroborated_comps: 3
+    max_dispersion_coefficient_of_variation: 0.22
+
+corroboration:
+  # A scraped sold record is a candidate. It becomes usable sale evidence only here.
+  scraped_sold_is_candidate_only: true
+  accepted_corroborating_sources:
+    - "COUNTY_RECORDER_OR_ASSESSOR"
+    - "TITLE_PARTNER_RECORD"
+    - "INDEPENDENT_SECOND_PORTAL_WITH_DIFFERENT_UPSTREAM"
+    - "AGENT_OR_BROKER_WRITTEN_CONFIRMATION"
+  fields_requiring_corroboration: ["sold_price", "sold_date", "property_type", "living_area_sqft"]
+  same_upstream_sources_do_not_corroborate: true
+  uncorroborated_penalty_confidence: 0.35
+
+valuation_output:
+  method: "TRIMMED_RANGE_WITH_WEIGHTED_BASE"
+  low_percentile: 20
+  # The base is a similarity-weighted MEAN, and the name now says so.
+  #
+  # A weighted median was the earlier label and it was never the arithmetic. On
+  # a 3-5 comp set a median collapses onto one or two prices and discards the
+  # similarity score the comp engine spends its effort computing. The outlier
+  # robustness a median buys is already bought upstream: strict admission
+  # filters, per-adjustment and net-adjustment ceilings, the dispersion_cv gate,
+  # and the 20/80 trim that produces low and high. A mean also needs no
+  # tie-breaking convention, which keeps the calculation reproducible.
+  #
+  # engine/underwriting/comps.py reads this key and refuses a value it does not
+  # implement, so the label and the arithmetic cannot silently diverge again.
+  # SIMILARITY_WEIGHTED_MEDIAN remains available to an operator who wants the
+  # stricter posture; it is a policy choice here, not a code change.
+  base_method: "SIMILARITY_WEIGHTED_MEAN"
+  # Every included comp scoring zero similarity leaves nothing to weight by.
+  # That is a degenerate set rather than a valuation, and what the calculation
+  # falls back to is named here rather than living only in the code.
+  base_method_fallback: "UNWEIGHTED_MEDIAN"
+  high_percentile: 80
+  round_to_nearest_usd: 1000
+  conservative_case_used_for_offer_ceiling: true
+
+exclusion_reason_codes:
+  - "COMP_PROPERTY_TYPE_MISMATCH"
+  - "COMP_LEGAL_USE_MISMATCH"
+  - "COMP_NOT_ARMS_LENGTH"
+  - "COMP_SALE_TOO_OLD"
+  - "COMP_OUTSIDE_RADIUS"
+  - "COMP_OUTSIDE_SUBMARKET_BOUNDARY"
+  - "COMP_SIZE_OUT_OF_TOLERANCE"
+  - "COMP_LOT_OUT_OF_TOLERANCE"
+  - "COMP_AGE_OUT_OF_TOLERANCE"
+  - "COMP_BED_BATH_OUT_OF_TOLERANCE"
+  - "COMP_CONDITION_UNKNOWN_AND_OUTLIER"
+  - "COMP_ADJUSTMENT_CEILING_EXCEEDED"
+  - "COMP_UNCORROBORATED_SOLD_RECORD"
+  - "COMP_SOURCE_CONFLICT_UNRESOLVED"
+  - "COMP_DUPLICATE_OF_SUBJECT"
+  - "COMP_DUPLICATE_OF_OTHER_COMP"
+  - "COMP_MISSING_REQUIRED_FIELD"
+  - "COMP_CONDITION_GRADE_EXCLUDED"
+  - "COMP_BEYOND_MAX_COUNT"
+
+exceptions:
+  human_approval_required: true
+  approver_role: "ACQUISITIONS_LEAD"
+  approval_scope_must_name: ["deal_id", "comp_source_record_id", "rule_violated", "justification"]
+  approval_expires_on_any_input_change: true
+  exceptions_prohibited_for: ["scraped_sold_is_candidate_only", "arms_length_required", "require_source_record_id"]

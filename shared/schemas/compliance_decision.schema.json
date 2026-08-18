@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Contact Eligibility Decision",
+  "type": "object",
+  "required": [
+    "decision_id",
+    "market_id",
+    "contact_id",
+    "channel",
+    "status",
+    "reason_codes",
+    "policy_versions",
+    "evaluated_at",
+    "expires_at"
+  ],
+  "properties": {
+    "decision_id": {
+      "type": "string"
+    },
+    "market_id": {
+      "type": "string"
+    },
+    "contact_id": {
+      "type": "string"
+    },
+    "channel": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "eligible",
+        "blocked",
+        "needs_human"
+      ]
+    },
+    "reason_codes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "policy_versions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "source_fact_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "evaluated_at": {
+      "type": "string"
+    },
+    "expires_at": {
+      "type": "string"
+    },
+    "signature": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

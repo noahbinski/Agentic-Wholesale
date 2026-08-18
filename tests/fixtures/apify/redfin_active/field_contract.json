@@ -1,0 +1,67 @@
+{
+  "$comment": "The approved shape for this Actor, purpose, and build. Derived from the sample and reviewed by the source owner. A production run whose output violates this quarantines the whole batch.",
+  "actor_id": "4jJYDiYfxmj89iQh2",
+  "purpose": "ACTIVE_DISCOVERY",
+  "approved_by": "",
+  "approved_at": null,
+  "review_by": null,
+
+  "required_paths": {
+    "url": ["str"],
+    "propertyId": ["str"],
+    "status": ["str"],
+    "address.streetAddress": ["str"],
+    "address.city": ["str"],
+    "address.state": ["str"],
+    "address.zipcode": ["str"]
+  },
+
+  "max_null_rate": {
+    "price": 0.20,
+    "sqft": 0.15,
+    "yearBuilt": 0.15,
+    "latitude": 0.10
+  },
+
+  "forbidden_paths": [
+    "photos",
+    "imgSrc",
+    "agentPhoto",
+    "agentEmail",
+    "agentPhone",
+    "ownerName",
+    "ownerPhone"
+  ],
+  "$forbidden_note": "Media and contact fields are dropped at the adapter under _config/data_sources/registry.yaml:dropped_fields_default. Their presence in canonical storage is a rights violation, not a data-quality warning. The sample deliberately contains `photos` so the drop path is exercised.",
+
+  "enum_values": {
+    "status": ["Active", "Pending", "Contingent", "Sold", "Coming Soon", "Off Market", "Delisted"],
+    "propertyType": [
+      "Single Family Residential",
+      "Townhouse",
+      "Condo/Co-op",
+      "Multi-Family (2-4 unit)",
+      "Multi-Family (5+ unit)",
+      "Vacant Land",
+      "Mobile/Manufactured Home",
+      "Other"
+    ]
+  },
+
+  "max_duplicate_rate": 0.10,
+  "max_out_of_market_rate": 0.25,
+  "max_parse_error_rate": 0.05,
+
+  "expected_outcomes_on_sample": {
+    "item_count": 6,
+    "contract_passes": true,
+    "records_carrying_media_key": 6,
+    "records_with_non_empty_media": 3,
+    "$media_note": "The field policy drops the key whenever it is present, empty array included. An empty `photos: []` still means the Actor returns that field, and a later run could populate it.",
+    "out_of_market_items": 1,
+    "injection_flagged_items": 1,
+    "null_price_items": 1,
+    "ambiguous_property_type_items": 0,
+    "condo_special_handling_items": 1
+  }
+}

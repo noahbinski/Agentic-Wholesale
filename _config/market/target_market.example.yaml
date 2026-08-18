@@ -1,0 +1,115 @@
+version: "1.0"
+status: "DRAFT"
+research_as_of: null
+market:
+  country: "US"
+  state_code: "EXAMPLE"
+  state_name: "Example only — do not activate"
+  metro_name: "Example Metro"
+  counties: ["Example County"]
+  cities: ["Example City"]
+  zip_codes: ["00000"]
+  excluded_areas: []
+  timezone: "America/Chicago"
+operator_posture:
+  acts_as_principal_buyer: true
+  real_estate_license_status: "UNLICENSED"
+  wholesaler_registration_required: null
+  wholesaler_registration_status: "UNKNOWN"
+  approved_remote_operation: null
+asset_scope:
+  residential_property_class: "Detached single-family — example only"
+  allowed_property_types: ["SINGLE_FAMILY"]
+  excluded_property_types: ["CONDO", "COOP", "MOBILE_MANUFACTURED", "LAND", "MULTIFAMILY_5_PLUS"]
+  occupancy_profiles: ["VACANT", "OWNER_OCCUPIED", "TENANT_OCCUPIED_REQUIRES_SEPARATE_REVIEW"]
+  bedrooms_min: 2
+  bedrooms_max: 5
+  bathrooms_min: 1
+  living_area_sqft_min: 800
+  living_area_sqft_max: 2500
+  lot_sqft_min: null
+  lot_sqft_max: null
+  year_built_min: 1940
+  year_built_max: 2010
+  condition_profiles: ["COSMETIC", "MODERATE_REHAB"]
+strategy:
+  acquisition_lane: "ON_MARKET"
+  primary_exit: "ASSIGNMENT"
+  fallback_exit: "DOUBLE_CLOSE_ONLY_IF_COUNSEL_TITLE_AND_FUNDING_APPROVE"
+  buyer_archetypes: ["LOCAL_FLIP_BUYER"]
+  target_contract_price_min: 100000
+  target_contract_price_max: 250000
+  target_arv_min: 200000
+  target_arv_max: 400000
+  target_assignment_fee_min: 10000
+  minimum_expected_gross_contribution: 10000
+  maximum_earnest_money: 2500
+  maximum_rehab_uncertainty_percent: 20
+  maximum_days_to_close: 30
+underwriting:
+  comp_sale_window_months: 6
+  comp_radius_miles_default: 1.0
+  minimum_comp_count: 3
+  maximum_property_type_mismatch: "NONE_WITHOUT_HUMAN_EXCEPTION"
+  sold_record_verification_standard: "TWO_SOURCES_OR_TITLE_COUNTY_CORROBORATION"
+  repair_estimate_method: "LINE_ITEM_LOW_BASE_HIGH_PLUS_INSPECTION_GATE"
+  low_base_high_required: true
+  buyer_specific_mao_required: true
+  automatic_rejection_rules: ["NO_DEFENSIBLE_COMPS", "NO_MATCHING_BUYER_LANE", "BEST_CASE_BELOW_MARGIN_FLOOR"]
+buyer_liquidity:
+  verified_buyers_required_before_activation: 25
+  minimum_buyers_matching_each_core_buy_box: 5
+  proof_of_funds_max_age_days: 30
+  required_buyer_data: ["IDENTITY", "BUY_BOX", "PROOF_OF_FUNDS", "DEPOSIT_CAPACITY", "CLOSING_SPEED", "PERFORMANCE_HISTORY"]
+  concentration_limit_percent: 35
+sources:
+  production_run_mode: "ASYNC_API_WITH_WEBHOOK_OR_POLL"
+  operator_discovery_mode: "SCOPED_APIFY_MCP"
+  actors: []
+  cross_source_requirements: ["MATERIAL_STATUS_CONFLICT_REQUIRES_REVIEW", "SOLD_RECORD_IS_CANDIDATE_UNTIL_CORROBORATED"]
+  schema_drift_policy: "QUARANTINE_AND_REVIEW"
+  source_terms_review_days: 30
+legal_and_closing:
+  counsel_required_before_activation: true
+  title_or_closing_partner_required: true
+  assignment_supported: null
+  double_close_supported: null
+  required_disclosures: []
+  advertising_rules_summary: "RESEARCH_REQUIRED"
+  seller_cancellation_or_rescission_rules: []
+  closing_practice_summary: "RESEARCH_REQUIRED"
+  unresolved_questions: ["ALL_EXAMPLE_VALUES_REQUIRE_RESEARCH"]
+outreach:
+  pilot_channels: ["HUMAN_LIVE_CALL_WHERE_ELIGIBLE", "MANUAL_AGENT_EMAIL_WHERE_ELIGIBLE"]
+  prohibited_channels: ["AI_VOICE", "AUTOMATED_COLD_SMS"]
+  national_dnc_process_required: true
+  state_dnc_process_required: null
+  internal_suppression_required: true
+  ai_voice_allowed: false
+  automated_cold_sms_allowed: false
+  call_recording_rule: "RESEARCH_REQUIRED"
+  quiet_hours_rule: "RESEARCH_REQUIRED"
+  human_approval_required_for_first_contact: true
+operations:
+  title_partner_profile: "LOCAL_FIRM_WITH_DOCUMENTED_ASSIGNMENT_AND_DOUBLE_CLOSE_POSTURE"
+  boots_on_ground_profile: "LICENSED_OR_INSURED_LOCAL_INSPECTION_PARTNER"
+  inspection_policy: "NO_FINAL_OFFER_WITHOUT_REQUIRED_CONDITION_EVIDENCE"
+  offer_approval_role: "PRINCIPAL_OPERATOR"
+  contract_template_status: "NOT_APPROVED"
+  market_activation_owner: "PRINCIPAL_AND_COUNSEL"
+pilot:
+  duration_days: 30
+  target_raw_records: 1000
+  target_canonical_properties: 700
+  target_underwritable_opportunities: 50
+  target_buyer_interviews: 30
+  target_verified_buyers: 25
+  target_agent_or_seller_conversations: 20
+  target_offers: 5
+  maximum_total_data_cost: 250
+  maximum_total_pilot_cost: 2500
+  success_criteria: ["SOURCE_QUALITY_TARGETS_MET", "BUYER_THRESHOLD_MET", "NO_CRITICAL_COMPLIANCE_DEFECTS"]
+  kill_criteria: ["NO_TITLE_PARTNER_SUPPORT", "INSUFFICIENT_BUYER_DEPTH", "SOURCE_COST_PER_USABLE_PROPERTY_FAILS"]
+expansion:
+  earliest_review_day: 90
+  requirements: ["FIRST_MARKET_POSTMORTEM", "POLICY_AND_SOURCE_TESTS_PASS", "POSITIVE_BASE_CASE_UNIT_ECONOMICS"]

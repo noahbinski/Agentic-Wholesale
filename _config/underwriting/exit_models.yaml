@@ -1,0 +1,114 @@
+# Canonical exit economics. engine/underwriting/exits.py loads this file.
+# There is no universal percentage rule here on purpose. Each exit has its own equation.
+version: "1.0"
+status: "DEFAULT_PENDING_MARKET_CALIBRATION"
+currency: "USD"
+
+global_rules:
+  low_base_high_required: true
+  offer_ceiling_case: "CONSERVATIVE_BLEND"
+  conservative_blend_weights: { low: 0.6, base: 0.4, high: 0.0 }
+  assignment_fee_is_residual: true
+  negative_margin_scenarios_rejected_before_ranking: true
+  controlling_value_rule: "LOWEST_DEFENSIBLE_ACROSS_ENABLED_EXITS"
+  round_offer_to_nearest_usd: 500
+  prohibited_structures:
+    - "SUBJECT_TO"
+    - "WRAPAROUND"
+    - "SELLER_FINANCE_SERVICING"
+    - "NOVATION"
+    - "LEASE_OPTION"
+  prohibited_structures_note: "Each is a separately certified product lane, not a toggle."
+
+flip_buyer:
+  enabled: true
+  # Buyer MAO = ARV - rehab - holding/financing - buyer acquisition/closing
+  #             - buyer resale cost - buyer target profit - uncertainty reserve
+  target_profit:
+    method: "PERCENT_OF_ARV_WITH_DOLLAR_FLOOR"
+    percent_of_arv: 15
+    dollar_floor: 30000
+  holding:
+    months_base: 6
+    months_low_case: 8
+    months_high_case: 4
+    monthly_cost_percent_of_arv: 0.55
+    itemized_in_transaction_costs: true
+  financing:
+    assumed_source: "HARD_MONEY"
+    ltc_percent: 85
+    annual_rate_percent: 11.5
+    points_percent: 2.0
+    interest_on_drawn_balance_only: true
+  buyer_acquisition_closing_percent_of_purchase: 2.0
+  buyer_resale_cost_percent_of_arv: 8.0
+  uncertainty_reserve:
+    method: "PERCENT_OF_REHAB_PLUS_ARV_SPREAD"
+    percent_of_rehab: 10
+    percent_of_arv_low_to_base_spread: 50
+
+rental_buyer:
+  enabled: true
+  # Controlling value is the LOWEST of cap-rate value, debt-capacity value,
+  # and target-return value. Never the highest.
+  target_cap_rate_percent: 7.0
+  vacancy_and_credit_loss_percent: 8.0
+  operating_expense_ratio_percent: 42.0
+  capex_reserve_percent_of_gross_rent: 6.0
+  management_percent_of_gross_rent: 8.0
+  debt:
+    ltv_percent: 75
+    annual_rate_percent: 7.5
+    amortization_years: 30
+    minimum_dscr: 1.25
+  target_cash_on_cash_percent: 8.0
+  lease_up_months: 2
+  rehab_carry_months: 5
+
+wholesaler:
+  target_assignment_fee:
+    method: "PERCENT_OF_ARV_WITH_DOLLAR_FLOOR_AND_CEILING"
+    percent_of_arv: 3.0
+    dollar_floor: 8000
+    dollar_ceiling: null           # null = no ceiling; market pack may set one
+  minimum_acceptable_fee_usd: 6000
+  contingency_reserve:
+    percent_of_contract_price: 1.5
+    dollar_floor: 1500
+  earnest_money_at_risk_default_usd: 1000
+  double_close_additional_costs:
+    transactional_funding_percent_of_purchase: 2.0
+    second_closing_cost_percent_of_resale: 1.5
+    minimum_additional_days: 2
+  assignment_costs:
+    assignment_fee_processing_usd: 250
+
+exit_comparison:
+  enabled_exits_come_from: "_config/market/target_market.yaml:strategy"
+  always_evaluate:
+    - "ASSIGNMENT"
+    - "DOUBLE_CLOSE"
+    - "NO_DEAL"
+  evaluate_when_market_permits:
+    - "WHOLETAIL"
+    - "DIRECT_PURCHASE"
+    - "REFERRAL_OR_DECLINE"
+  require_credible_fallback_before_contract: true
+  fallback_definition: "A second exit that clears minimum_acceptable_fee_usd under the conservative case with a currently verified buyer or funder."
+
+sensitivity_cases:
+  # Run on every final underwriting. A deal that only works in the base case is not approved.
+  - { name: "ARV_MINUS_5_PERCENT", arv_multiplier: 0.95 }
+  - { name: "ARV_MINUS_10_PERCENT", arv_multiplier: 0.90 }
+  - { name: "REHAB_PLUS_20_PERCENT", rehab_multiplier: 1.20 }
+  - { name: "REHAB_PLUS_40_PERCENT", rehab_multiplier: 1.40 }
+  - { name: "HOLDING_PLUS_60_DAYS", holding_months_delta: 2 }
+  - { name: "BUYER_PROFIT_PLUS_3_POINTS", buyer_profit_percent_delta: 3 }
+  - { name: "COMBINED_DOWNSIDE", arv_multiplier: 0.92, rehab_multiplier: 1.25, holding_months_delta: 2 }
+
+approval_gates:
+  minimum_conservative_fee_usd: 6000
+  minimum_combined_downside_fee_usd: 0
+  reject_if_combined_downside_negative: true
+  reject_if_no_verified_buyer_in_price_band: true
+  reject_if_comp_confidence_below: 0.45

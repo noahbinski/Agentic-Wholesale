@@ -1,0 +1,81 @@
+# Transaction, holding, and closing cost assumptions by role.
+# Placeholder national defaults. Replace with the title/closing partner's actual
+# fee schedule and the market's tax and insurance reality before binding offers.
+version: "1.0"
+status: "PLACEHOLDER_REQUIRES_TITLE_PARTNER_CONFIRMATION"
+currency: "USD"
+confirmed_by_title_partner: false
+confirmed_at: null
+
+# --- Costs the WHOLESALER bears -------------------------------------------------
+wholesaler:
+  earnest_money_default_usd: 1000
+  inspection_usd: { low: 350, base: 500, high: 900 }
+  contractor_walkthrough_usd: { low: 0, base: 150, high: 400 }
+  travel_and_access_usd: { low: 0, base: 120, high: 500 }
+  transaction_coordinator_usd: { low: 0, base: 350, high: 700 }
+  legal_review_per_deal_usd: { low: 0, base: 250, high: 900 }
+  marketing_and_disposition_usd: { low: 0, base: 100, high: 400 }
+  data_and_contact_cost_per_contracted_deal_usd: { low: 20, base: 90, high: 300 }
+  assignment_processing_usd: 250
+  double_close:
+    transactional_funding_percent_of_purchase: 2.0
+    transactional_funding_minimum_usd: 1500
+    second_settlement_fee_usd: { low: 400, base: 750, high: 1400 }
+    additional_recording_usd: { low: 50, base: 150, high: 400 }
+    additional_title_premium_percent_of_purchase: 0.5
+
+# --- Costs the END BUYER bears (used to compute buyer MAO) ----------------------
+# engine/underwriting/cost_model.py rolls each section up and reconciles the total
+# against the single rolled-up percentage in exit_models.yaml. Where the two
+# disagree the higher figure is used and the disagreement is recorded on the
+# artifact. A `<name>_computed_separately: true` flag excludes `<name>_*` from the
+# roll-up because another model already charges it — never because it is free.
+buyer_acquisition:
+  # Percent of purchase price unless noted.
+  title_and_settlement_percent: 0.9
+  lender_origination_points_percent: 2.0
+  # Flag names the exact line it suppresses: <line>_computed_separately.
+  lender_origination_points_computed_separately: true   # charged on the drawn loan in exit_models financing.points_percent
+  lender_junk_fees_usd: { low: 600, base: 1100, high: 2000 }
+  recording_and_transfer_percent: 0.4
+  survey_usd: { low: 0, base: 500, high: 900 }
+  inspection_and_due_diligence_usd: { low: 400, base: 800, high: 1600 }
+  prorated_tax_and_insurance_percent: 0.3
+
+buyer_holding_monthly:
+  # Percent of ARV per month unless noted. These line items currently total less
+  # than exit_models.yaml:flip_buyer.holding.monthly_cost_percent_of_arv. Until a
+  # title partner confirms the schedule the higher figure governs and the gap is
+  # reported as ECONOMICS.COST_MODEL_UNRECONCILED, which blocks a binding offer.
+  property_tax_percent: 0.10
+  insurance_percent: 0.08
+  utilities_percent: 0.04
+  hoa_percent: 0.03
+  maintenance_and_security_percent: 0.05
+  loan_interest_computed_separately: true
+
+buyer_resale:
+  # Percent of ARV.
+  listing_commission_percent: 2.5
+  buyer_agent_commission_percent: 2.5
+  seller_paid_closing_and_concessions_percent: 1.5
+  staging_and_photos_percent: 0.3
+  title_and_settlement_percent: 0.7
+  transfer_tax_percent: 0.5
+
+# --- Market-specific overrides ---------------------------------------------------
+market_overrides:
+  # A market pack may replace any leaf above. Overrides are recorded, not merged silently.
+  enabled: true
+  override_file: "_config/compliance/states/<STATE>/title_closing_practice.md"
+  override_requires_title_partner_confirmation: true
+
+reconciliation_rules:
+  # Guards against a cost being counted on both sides or dropped entirely.
+  every_cost_assigned_to_exactly_one_role: true
+  buyer_costs_never_reduce_wholesaler_fee_directly: true
+  wholesaler_costs_never_reduce_buyer_mao: true
+  settlement_statement_must_reconcile_to_these_categories: true
+  unexplained_variance_threshold_usd: 250
+  unexplained_variance_action: "FLAG_FOR_STAGE_18_POSTMORTEM"

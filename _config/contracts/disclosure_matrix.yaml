@@ -1,0 +1,159 @@
+# Which disclosure is required, when, to whom, and what it blocks.
+# This file is the MECHANISM. The applicability answers and the legal text come
+# from the activated market pack and are empty here by design.
+version: "1.0"
+status: "MECHANISM_ONLY_REQUIRES_COUNSEL_POPULATION"
+
+resolution:
+  # How the engine decides which disclosures apply to a specific deal.
+  order:
+    - "FEDERAL_BASELINE"
+    - "STATE_PACK"
+    - "COUNTY_OR_LOCAL_OVERLAY"
+    - "COUNTERPARTY_OR_CONTRACT_SPECIFIC"
+  conflict_rule: "MOST_PROTECTIVE_WINS"
+  unresolved_applicability: "BLOCK_AND_ESCALATE_TO_COUNSEL"
+  absence_of_a_rule_is_never_permission: true
+
+timing_anchors:
+  # Named points in the deal timeline. A disclosure binds to one or more.
+  BEFORE_FIRST_CONTACT: "Prior to any outbound communication with the counterparty"
+  AT_FIRST_CONTACT: "In the first substantive communication"
+  BEFORE_OFFER_DELIVERY: "Prior to transmitting a written offer"
+  BEFORE_CONTRACT_EXECUTION: "Prior to any party signing the purchase agreement"
+  AT_CONTRACT_EXECUTION: "Simultaneously with execution, signed by the party"
+  BEFORE_MARKETING_INTEREST: "Prior to any disposition marketing of the contractual interest"
+  BEFORE_ASSIGNMENT_EXECUTION: "Prior to execution of the assignment agreement"
+  BEFORE_CLOSING: "Prior to settlement"
+  AT_CLOSING: "On the settlement statement or closing package"
+
+# Every row must be resolved by counsel to REQUIRED or NOT_REQUIRED, in writing,
+# before the market may activate. UNRESOLVED is a hard activation block.
+required_determinations:
+
+  - id: "WHOLESALER_STATUS_TO_SELLER"
+    audience: "SELLER"
+    timing: ["BEFORE_CONTRACT_EXECUTION"]
+    applicability: "UNRESOLVED"
+    blocks_if_missing: ["OFFER_DELIVERY", "CONTRACT_EXECUTION"]
+    signature_required: "UNRESOLVED"
+    notes: "Several states require a signed, dated pre-execution disclosure of wholesaler status."
+
+  - id: "EQUITABLE_INTEREST_TO_SELLER"
+    audience: "SELLER"
+    timing: ["BEFORE_CONTRACT_EXECUTION", "AT_CONTRACT_EXECUTION"]
+    applicability: "UNRESOLVED"
+    blocks_if_missing: ["CONTRACT_EXECUTION"]
+    signature_required: "UNRESOLVED"
+    notes: "Disclosure that the operator acquires and may assign an equitable/contractual interest."
+
+  - id: "INTENT_TO_ASSIGN_AND_PROFIT"
+    audience: "SELLER"
+    timing: ["BEFORE_CONTRACT_EXECUTION"]
+    applicability: "UNRESOLVED"
+    blocks_if_missing: ["CONTRACT_EXECUTION"]
+    signature_required: "UNRESOLVED"
+
+  - id: "REGISTRATION_OR_LICENSE_NUMBER"
+    audience: "SELLER_BUYER_BROKER_AND_ADVERTISING"
+    timing: ["AT_FIRST_CONTACT", "BEFORE_CONTRACT_EXECUTION", "BEFORE_MARKETING_INTEREST"]
+    applicability: "UNRESOLVED"
+    blocks_if_missing: ["FIRST_CONTACT", "OFFER_DELIVERY", "CONTRACT_EXECUTION", "DISPOSITION_MARKETING"]
+    credential_expiry_blocks_all_activity: true
+
+  - id: "SELLER_CANCELLATION_OR_RESCISSION_RIGHT"
+    audience: "SELLER"
+    timing: ["AT_CONTRACT_EXECUTION"]
+    applicability: "UNRESOLVED"
+    blocks_if_missing: ["CONTRACT_EXECUTION"]
+    signature_required: "UNRESOLVED"
+    notes: "Where a statutory cancellation window exists, the deadline register must schedule it and disposition must respect it."
+
+  - id: "OWNER_OCCUPIED_SPECIFIC_DISCLOSURE"
+    audience: "SELLER"
+    timing: ["BEFORE_CONTRACT_EXECUTION"]
+    applicability: "UNRESOLVED"
+    trigger: "occupancy_at_offer == OWNER_OCCUPIED"
+    blocks_if_missing: ["CONTRACT_EXECUTION"]
+
+  - id: "DISTRESSED_SELLER_OR_FORECLOSURE_DISCLOSURE"
+    audience: "SELLER"
+    timing: ["BEFORE_FIRST_CONTACT", "BEFORE_CONTRACT_EXECUTION"]
+    applicability: "UNRESOLVED"
+    trigger: "any signal with distress_overlay: true"
+    blocks_if_missing: ["FIRST_CONTACT", "OFFER_DELIVERY", "CONTRACT_EXECUTION"]
+    requires_attorney_review: true
+
+  - id: "LEAD_BASED_PAINT"
+    audience: "SELLER_AND_BUYER"
+    timing: ["BEFORE_CONTRACT_EXECUTION"]
+    applicability: "UNRESOLVED"
+    trigger: "year_built < 1978 and residential target housing"
+    blocks_if_missing: ["CONTRACT_EXECUTION"]
+    notes: "Federal requirement; confirm scope and the pass-through obligation on assignment."
+
+  - id: "PROPERTY_CONDITION_DISCLOSURE"
+    audience: "BUYER"
+    timing: ["BEFORE_ASSIGNMENT_EXECUTION"]
+    applicability: "UNRESOLVED"
+    notes: "Includes whether the seller's disclosure passes through to the assignee."
+
+  - id: "ASSIGNMENT_AND_FEE_TO_BUYER"
+    audience: "BUYER"
+    timing: ["BEFORE_ASSIGNMENT_EXECUTION", "AT_CLOSING"]
+    applicability: "UNRESOLVED"
+    blocks_if_missing: ["ASSIGNMENT_EXECUTION", "CLOSING"]
+    notes: "Fee treatment on the settlement statement is determined by counsel and the closing agent, not by the platform."
+
+  - id: "OPERATOR_DOES_NOT_HOLD_TITLE"
+    audience: "BUYER"
+    timing: ["BEFORE_MARKETING_INTEREST"]
+    applicability: "UNRESOLVED"
+    blocks_if_missing: ["DISPOSITION_MARKETING"]
+
+  - id: "EQUITABLE_INTEREST_ADVERTISING_LANGUAGE"
+    audience: "PUBLIC_OR_BUYER_LIST"
+    timing: ["BEFORE_MARKETING_INTEREST"]
+    applicability: "UNRESOLVED"
+    blocks_if_missing: ["DISPOSITION_MARKETING"]
+
+  - id: "COMMERCIAL_EMAIL_SENDER_AND_OPT_OUT"
+    audience: "ANY_EMAIL_RECIPIENT"
+    timing: ["AT_FIRST_CONTACT"]
+    applicability: "REQUIRED"
+    blocks_if_missing: ["ANY_COMMERCIAL_EMAIL"]
+    notes: "Federal baseline. Truthful headers, sender identity, physical address, working opt-out."
+
+  - id: "CALL_IDENTIFICATION_AND_PURPOSE"
+    audience: "ANY_CALL_RECIPIENT"
+    timing: ["AT_FIRST_CONTACT"]
+    applicability: "REQUIRED"
+    blocks_if_missing: ["ANY_OUTBOUND_CALL"]
+
+  - id: "RECORDING_OR_TRANSCRIPTION_CONSENT"
+    audience: "ALL_PARTIES_TO_A_CALL"
+    timing: ["AT_FIRST_CONTACT"]
+    applicability: "UNRESOLVED"
+    blocks_if_missing: ["ANY_RECORDING_OR_TRANSCRIPTION"]
+    notes: "Consent regime varies. Default to all-party consent until counsel resolves."
+
+  - id: "AGENT_REPRESENTATION_AND_COMMISSION_ACKNOWLEDGEMENT"
+    audience: "LISTING_AGENT_OR_BROKER"
+    timing: ["AT_FIRST_CONTACT", "BEFORE_OFFER_DELIVERY"]
+    applicability: "UNRESOLVED"
+    notes: "Covers the operator's unrepresented-principal status and procuring-cause boundaries."
+
+enforcement:
+  engine_behavior:
+    - "Compute the required set from the deal's facts, timeline, and market pack before every gated action."
+    - "Verify each required disclosure was delivered, at the correct anchor, with signature where required."
+    - "Block the gated action on any miss. Blocking is deterministic and has no model override."
+    - "Record delivery, method, timestamp, recipient, block version, and acknowledgement in the audit ledger."
+  unresolved_applicability_is_a_block: true
+  expired_block_version_is_a_block: true
+  out_of_order_delivery_is_a_block: true
+  model_may_never_determine_that_a_disclosure_is_unnecessary: true
+
+activation_gate:
+  market_cannot_activate_while_any_applicability_is: "UNRESOLVED"
+  resolution_requires: ["COUNSEL_WRITTEN_DETERMINATION", "BLOCK_TEXT_OR_EXPLICIT_NOT_REQUIRED", "EFFECTIVE_AND_REVIEW_DATES"]

@@ -1,0 +1,113 @@
+# Canonical buy-box field specification. A buyer's buy box is structured data,
+# never a free-text note. engine/scoring/buyer_liquidity.py matches against this shape.
+version: "1.0"
+
+required_fields:
+  - "buyer_id"
+  - "buy_box_id"
+  - "captured_at"
+  - "captured_by"
+  - "capture_method"
+  - "expires_at"
+  - "markets"
+  - "property_types"
+  - "strategy"
+  - "purchase_price_min"
+  - "purchase_price_max"
+  - "condition_profiles_accepted"
+  - "financing_source"
+  - "assignment_posture"
+  - "close_days_typical"
+
+field_definitions:
+  markets:
+    type: "array<string>"
+    note: "Submarket identifiers from the activated market pack. Not 'the whole metro'."
+  submarkets_excluded:
+    type: "array<string>"
+  property_types:
+    type: "array<enum>"
+    enum_source: "shared/taxonomies/property_types.yaml"
+  property_types_excluded:
+    type: "array<enum>"
+  strategy:
+    type: "enum"
+    values: ["FLIP", "RENTAL", "BRRRR", "DEVELOPMENT", "OWNER_OCCUPANT", "INSTITUTIONAL", "MIXED"]
+  purchase_price_min: { type: "usd" }
+  purchase_price_max: { type: "usd" }
+  arv_min: { type: "usd_or_null" }
+  arv_max: { type: "usd_or_null" }
+  rehab_budget_max: { type: "usd_or_null" }
+  condition_profiles_accepted:
+    type: "array<enum>"
+    enum_source: "_config/underwriting/repair_model.yaml:condition_profiles"
+  bedrooms_min: { type: "number_or_null" }
+  bathrooms_min: { type: "number_or_null" }
+  living_area_sqft_min: { type: "number_or_null" }
+  living_area_sqft_max: { type: "number_or_null" }
+  lot_sqft_min: { type: "number_or_null" }
+  year_built_min: { type: "number_or_null" }
+  occupancy_accepted:
+    type: "array<enum>"
+    values: ["VACANT", "OWNER_OCCUPIED", "TENANT_OCCUPIED_LEASE", "TENANT_OCCUPIED_MTM", "SQUATTER_OR_HOLDOVER"]
+  hoa_accepted: { type: "boolean_or_null" }
+  septic_or_well_accepted: { type: "boolean_or_null" }
+  foundation_issues_accepted: { type: "boolean_or_null" }
+  fire_or_flood_damage_accepted: { type: "boolean_or_null" }
+  known_exclusions:
+    type: "array<string>"
+    note: "Free text allowed here only, and it is advisory. It never overrides a structured field."
+
+economics:
+  target_return_metric:
+    type: "enum"
+    values: ["PROFIT_DOLLARS", "PROFIT_PERCENT_OF_ARV", "CAP_RATE", "CASH_ON_CASH", "DSCR", "YIELD_ON_COST"]
+  target_return_value: { type: "number" }
+  max_price_to_arv_percent: { type: "number_or_null" }
+
+execution:
+  financing_source:
+    type: "enum"
+    values: ["CASH", "HARD_MONEY", "PRIVATE_LENDER", "DSCR_LOAN", "CONVENTIONAL", "LINE_OF_CREDIT", "INSTITUTIONAL_FACILITY"]
+  proof_of_funds_on_file: { type: "boolean" }
+  proof_of_funds_expires_at: { type: "date_or_null" }
+  proof_of_funds_verification_method:
+    type: "enum"
+    values: ["BANK_LETTER_VERIFIED_WITH_ISSUER", "LENDER_LETTER_VERIFIED_WITH_ISSUER", "STATEMENT_REDACTED", "TITLE_PARTNER_CONFIRMATION", "SELF_REPORTED_UNVERIFIED"]
+  assignment_posture:
+    type: "enum"
+    values: ["ACCEPTS_ASSIGNMENT", "REQUIRES_DOUBLE_CLOSE", "EITHER", "REFUSES_BOTH"]
+  earnest_money_typical_usd: { type: "usd" }
+  earnest_money_hard_day: { type: "number_or_null" }
+  inspection_period_days: { type: "number_or_null" }
+  access_requirement:
+    type: "enum"
+    values: ["NONE", "EXTERIOR_ONLY", "INTERIOR_WALKTHROUGH", "CONTRACTOR_WALKTHROUGH", "FULL_INSPECTION"]
+  close_days_typical: { type: "number" }
+  close_days_minimum: { type: "number_or_null" }
+  title_company_preference: { type: "string_or_null" }
+  title_company_required: { type: "boolean" }
+
+contact:
+  authorized_contacts_required: true
+  channel_consent_required: true
+  consent_reference: "_config/compliance/federal/outreach_policy.md"
+  note: "A buyer relationship does not by itself authorize every channel. Buyer-side contact still records consent, channel, and opt-out."
+
+lifecycle:
+  max_age_days_before_stale: 60
+  stale_action: "EXCLUDE_FROM_VERIFIED_DEPTH_AND_PROMPT_REFRESH"
+  refresh_method_preference: ["OPERATOR_CALL", "STRUCTURED_FORM", "EMAIL_CONFIRMATION"]
+  capture_method:
+    type: "enum"
+    values: ["INTERVIEW", "STRUCTURED_FORM", "EMAIL_CONFIRMED", "INFERRED_FROM_PAST_PURCHASES"]
+    note: "INFERRED buy boxes never count toward verified depth on their own."
+
+validation_rules:
+  - "purchase_price_min <= purchase_price_max"
+  - "arv_min <= arv_max when both present"
+  - "at least one market and one property_type"
+  - "expires_at > captured_at"
+  - "proof_of_funds_on_file false => buyer is UNVERIFIED regardless of other fields"
+  - "assignment_posture REFUSES_BOTH => buyer excluded from wholesale disposition matching"
+  - "free-text known_exclusions never widens a structured field"

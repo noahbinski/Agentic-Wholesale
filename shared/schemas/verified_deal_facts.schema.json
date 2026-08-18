@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/verified_deal_facts.schema.json",
+  "title": "Verified Deal Facts",
+  "description": "Stage 10. Who can sell, what is being sold, and under what constraints. A seller-provided statement is never silently promoted to verified.",
+  "type": "object",
+  "required": ["facts_id", "deal_id", "property_id", "authority", "property_state", "verification_summary", "created_at"],
+  "properties": {
+    "facts_id": { "type": "string" },
+    "deal_id": { "type": "string" },
+    "property_id": { "type": "string" },
+    "market_id": { "type": ["string", "null"] },
+
+    "authority": {
+      "type": "object",
+      "required": ["resolved", "capacity", "checklist"],
+      "properties": {
+        "resolved": { "type": "boolean" },
+        "seller_legal_name": { "type": ["string", "null"] },
+        "capacity": { "enum": ["INDIVIDUAL", "JOINT", "ENTITY_OFFICER", "TRUSTEE", "PERSONAL_REPRESENTATIVE", "ATTORNEY_IN_FACT", "GUARDIAN_CONSERVATOR", "UNKNOWN"] },
+        "matches_ownership_record": { "type": ["boolean", "null"] },
+        "ownership_record_ids": { "type": "array", "items": { "type": "string" } },
+        "all_required_signers_identified": { "type": ["boolean", "null"] },
+        "additional_signers": { "type": "array", "items": { "type": "string" } },
+        "checklist": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["item", "status"],
+            "properties": {
+              "item": { "type": "string" },
+              "status": { "enum": ["SATISFIED", "OUTSTANDING", "NOT_APPLICABLE", "BLOCKED"] },
+              "evidence_id": { "type": ["string", "null"] },
+              "owner_role": { "type": ["string", "null"] },
+              "due_at": { "type": ["string", "null"] }
+            },
+            "additionalProperties": false
+          }
+        },
+        "capacity_concern": { "type": "boolean", "default": false },
+        "reason_codes": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+
+    "property_state": {
+      "type": "object",
+      "description": "Every leaf is a field_provenance object so a seller claim never reads as verified.",
+      "properties": {
+        "occupancy": { "$ref": "field_provenance.schema.json" },
+        "tenants_present": { "$ref": "field_provenance.schema.json" },
+        "lease_documents_received": { "$ref": "field_provenance.schema.json" },
+        "lease_terms_summary": { "$ref": "field_provenance.schema.json" },
+        "personal_property_remaining": { "$ref": "field_provenance.schema.json" },
+        "utilities_on": { "$ref": "field_provenance.schema.json" },
+        "access_method": { "$ref": "field_provenance.schema.json" },
+        "interior_access_obtained": { "$ref": "field_provenance.schema.json" },
+        "hoa_present": { "$ref": "field_provenance.schema.json" },
+        "hoa_dues_current": { "$ref": "field_provenance.schema.json" },
+        "property_taxes_current": { "$ref": "field_provenance.schema.json" },
+        "code_violations_open": { "$ref": "field_provenance.schema.json" },
+        "permits_open": { "$ref": "field_provenance.schema.json" },
+        "insurance_claims_history": { "$ref": "field_provenance.schema.json" },
+        "known_liens": { "$ref": "field_provenance.schema.json" },
+        "septic_or_well": { "$ref": "field_provenance.schema.json" },
+        "condition_profile_confirmed": { "$ref": "field_provenance.schema.json" }
+      },
+      "additionalProperties": false
+    },
+
+    "transaction_constraints": {
+      "type": "object",
+      "properties": {
+        "seller_timeline": { "$ref": "field_provenance.schema.json" },
+        "seller_price_expectation": { "$ref": "field_provenance.schema.json" },
+        "existing_listing_agreement": { "$ref": "field_provenance.schema.json" },
+        "existing_contract_with_another_party": { "$ref": "field_provenance.schema.json" },
+        "payoff_or_short_sale": { "$ref": "field_provenance.schema.json" },
+        "foreclosure_timeline": { "$ref": "field_provenance.schema.json" },
+        "probate_status": { "$ref": "field_provenance.schema.json" },
+        "required_closing_location": { "$ref": "field_provenance.schema.json" }
+      },
+      "additionalProperties": false
+    },
+
+    "discrepancies": {
+      "type": "array",
+      "description": "Where a claim conflicts with a record. Surfaced, never reconciled by preference.",
+      "items": {
+        "type": "object",
+        "required": ["field", "claimed", "recorded", "material"],
+        "properties": {
+          "field": { "type": "string" },
+          "claimed": {},
+          "claimed_source": { "type": ["string", "null"] },
+          "recorded": {},
+          "recorded_source": { "type": ["string", "null"] },
+          "material": { "type": "boolean" },
+          "resolution_required_before": { "type": "array", "items": { "type": "string" } }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "open_issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["issue", "impact", "owner_role"],
+        "properties": {
+          "issue": { "type": "string" },
+          "impact": { "enum": ["DECISIVE", "MATERIAL", "MINOR"] },
+          "owner_role": { "type": "string" },
+          "due_at": { "type": ["string", "null"] },
+          "blocks": { "type": "array", "items": { "type": "string" } }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "verification_summary": {
+      "type": "object",
+      "required": ["sufficient_for_binding_offer"],
+      "properties": {
+        "sufficient_for_binding_offer": { "type": "boolean" },
+        "blockers": { "type": "array", "items": { "type": "string" } },
+        "verified_by": { "type": ["string", "null"] },
+        "verified_at": { "type": ["string", "null"], "format": "date-time" }
+      },
+      "additionalProperties": false
+    },
+
+    "reason_codes": { "type": "array", "items": { "type": "string" } },
+    "created_at": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false
+}

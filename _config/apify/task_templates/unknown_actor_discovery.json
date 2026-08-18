@@ -1,0 +1,5 @@
+{
+  "actor_id": "oK6j2USS803j7db5K",
+  "instruction": "Use authenticated fetch-actor-details or Actor detail API. This is not an Actor run input.",
+  "production_enabled": false
+}

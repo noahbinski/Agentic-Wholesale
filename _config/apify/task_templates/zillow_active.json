@@ -1,0 +1,8 @@
+{
+  "searchUrls": [
+    {
+      "url": "${REVIEWED_ZILLOW_SEARCH_URL_WITH_SEARCH_QUERY_STATE}"
+    }
+  ],
+  "extractionMethod": "PAGINATION_WITH_ZOOM_IN"
+}

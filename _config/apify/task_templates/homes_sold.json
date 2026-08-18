@@ -1,0 +1,10 @@
+{
+  "startUrls": [
+    "${REVIEWED_HOMES_SOLD_SEARCH_URL}"
+  ],
+  "endPage": 3,
+  "maxItems": 100,
+  "proxy": {
+    "useApifyProxy": true
+  }
+}

@@ -1,0 +1,174 @@
+# Canonical deal-signal taxonomy. Stage 04 loads this file.
+# Every signal is either a FACT (deterministically computed from evidence) or a
+# HYPOTHESIS (a model inference that must cite evidence and may never be treated
+# as a fact downstream). Nothing else is permitted.
+version: "1.0"
+
+kinds:
+  FACT: "Computed deterministically from one or more source records. Reproducible."
+  HYPOTHESIS: "Model inference about likely circumstance. Cites evidence. Never a deal fact."
+  UNKNOWN: "Evidence absent or contradictory. A valid, publishable result."
+
+evidence_tiers:
+  # Drives motivation_evidence_quality in the deal score.
+  T1_PRIMARY_RECORD: 1.00      # county record, title document, executed instrument
+  T2_CORROBORATED_PORTAL: 0.75 # two genuinely independent sources agree
+  T3_SINGLE_PORTAL: 0.50       # one conditional-tier source
+  T4_UNSTRUCTURED_TEXT: 0.30   # listing remarks, description, agent note
+  T5_INFERRED: 0.15            # derived only, no direct statement
+
+signals:
+  # --- Listing dynamics (FACT) ---------------------------------------------------
+  DAYS_ON_MARKET:
+    kind: FACT
+    computed_from: ["listing.listed_at", "run.fetched_at"]
+    thresholds: { notable_days: 45, strong_days: 90 }
+  CUMULATIVE_DAYS_ON_MARKET:
+    kind: FACT
+    computed_from: ["listing_events"]
+    note: "Survives relisting. A reset DOM with prior listing history is itself a signal."
+  PRICE_REDUCTION_COUNT:
+    kind: FACT
+    computed_from: ["listing_events.price_change"]
+    thresholds: { notable_count: 1, strong_count: 3 }
+  PRICE_REDUCTION_TOTAL_PERCENT:
+    kind: FACT
+    computed_from: ["listing_events.price_change"]
+    thresholds: { notable_percent: 5, strong_percent: 12 }
+  BACK_ON_MARKET_COUNT:
+    kind: FACT
+    computed_from: ["listing_events.status_change"]
+    thresholds: { notable_count: 1, strong_count: 2 }
+  WITHDRAWN_OR_EXPIRED_HISTORY:
+    kind: FACT
+    computed_from: ["listing_events.status_change"]
+  RELISTED_WITH_NEW_BROKERAGE:
+    kind: FACT
+    computed_from: ["listing_events.brokerage_change"]
+  LIST_PRICE_BELOW_SUBMARKET_MEDIAN_PPSF:
+    kind: FACT
+    computed_from: ["listing.price", "listing.living_area_sqft", "submarket_median_ppsf"]
+
+  # --- Ownership and tenure (FACT) -----------------------------------------------
+  OWNERSHIP_DURATION_YEARS:
+    kind: FACT
+    computed_from: ["deed.recorded_at"]
+    thresholds: { notable_years: 12 }
+  ABSENTEE_OWNER:
+    kind: FACT
+    computed_from: ["owner.mailing_address", "property.address"]
+    note: "Mailing address differs from situs address. Not a motivation claim."
+  ENTITY_OR_TRUST_OWNED:
+    kind: FACT
+    computed_from: ["owner.name", "owner.type"]
+  MULTIPLE_PROPERTY_OWNER:
+    kind: FACT
+    computed_from: ["owner_portfolio_count"]
+  EQUITY_PROXY_PERCENT:
+    kind: HYPOTHESIS
+    computed_from: ["recorded_liens", "estimated_value"]
+    note: "Recorded encumbrances are not a payoff balance. Label as proxy, never as equity."
+
+  # --- Public record and municipal (FACT) ----------------------------------------
+  TAX_DELINQUENCY:
+    kind: FACT
+    computed_from: ["assessor.tax_status"]
+    distress_overlay: true
+  CODE_VIOLATION_OPEN:
+    kind: FACT
+    computed_from: ["municipal.code_cases"]
+  PERMIT_OPEN_OR_EXPIRED:
+    kind: FACT
+    computed_from: ["municipal.permits"]
+  UTILITY_SHUTOFF_OR_VACANCY_INDICATOR:
+    kind: FACT
+    computed_from: ["vacancy_provider", "usps_vacancy_flag"]
+  LIEN_OR_JUDGMENT_RECORDED:
+    kind: FACT
+    computed_from: ["recorder.instruments"]
+  PRE_FORECLOSURE_FILING:
+    kind: FACT
+    computed_from: ["recorder.notice_of_default_or_lis_pendens"]
+    distress_overlay: true
+    requires_market_pack_policy: true
+  PROBATE_OR_ESTATE_INSTRUMENT:
+    kind: FACT
+    computed_from: ["recorder.instruments", "court_records"]
+    distress_overlay: true
+    requires_market_pack_policy: true
+
+  # --- Condition and physical (mixed) --------------------------------------------
+  CONDITION_PROFILE_FROM_EVIDENCE:
+    kind: HYPOTHESIS
+    computed_from: ["photos", "listing_remarks", "inspection_notes"]
+    output_enum_from: "_config/underwriting/repair_model.yaml:condition_profiles"
+  DEFERRED_MAINTENANCE_INDICATORS:
+    kind: HYPOTHESIS
+    computed_from: ["photos", "listing_remarks"]
+  YEAR_BUILT_PRE_1978:
+    kind: FACT
+    computed_from: ["property.year_built"]
+    note: "Triggers lead-based paint disclosure handling in the market pack."
+
+  # --- Listing language (HYPOTHESIS, allow-listed extraction) ---------------------
+  SELLER_FLEXIBILITY_LANGUAGE:
+    kind: HYPOTHESIS
+    computed_from: ["listing_remarks"]
+    extraction: "ALLOWLIST_KEYWORD_THEN_MODEL_SUMMARY"
+    allowlist_themes:
+      - "AS_IS"
+      - "CASH_OR_HARD_MONEY_ONLY"
+      - "INVESTOR_SPECIAL"
+      - "HANDYMAN_OR_TLC"
+      - "BRING_ALL_OFFERS"
+      - "MOTIVATED_OR_PRICED_TO_SELL"
+      - "NO_FINANCING_AVAILABLE"
+      - "SOLD_AS_SHELL_OR_NO_UTILITIES"
+      - "SELLER_WILL_NOT_REPAIR"
+      - "QUICK_CLOSE_PREFERRED"
+      - "ESTATE_OR_TRUST_SALE"
+      - "TENANT_OCCUPIED_DO_NOT_DISTURB"
+      - "SHORT_SALE_SUBJECT_TO_LENDER_APPROVAL"
+      - "AUCTION_OR_BID_DEADLINE"
+    note: "Extracted themes are hypotheses about the LISTING, not about the person."
+  FINANCING_FALLTHROUGH_INDICATOR:
+    kind: HYPOTHESIS
+    computed_from: ["listing_events.status_change", "listing_remarks"]
+
+  # --- Data quality (FACT) --------------------------------------------------------
+  SOURCE_STATUS_CONFLICT:
+    kind: FACT
+    computed_from: ["source_records[*].source_status"]
+    note: "Two sources disagree on active/pending/sold. Surfaced, never silently resolved."
+  SOURCE_PRICE_CONFLICT:
+    kind: FACT
+    computed_from: ["source_records[*].source_price"]
+  STALE_RECORD:
+    kind: FACT
+    computed_from: ["run.fetched_at", "market.freshness_policy_days"]
+
+distress_overlay:
+  # Any signal with distress_overlay: true routes the deal through the market pack's
+  # distressed-seller policy before any contact is planned.
+  triggers_stage_07_extra_review: true
+  triggers_market_pack_file: "distressed_seller_policy.md"
+  blocks_outreach_until_policy_present: true
+  prohibited_uses:
+    - "PRESSURE_LANGUAGE"
+    - "URGENCY_MANUFACTURING"
+    - "IMPLYING_LEGAL_OR_FINANCIAL_ADVICE"
+    - "TARGETING_BASED_ON_PERCEIVED_VULNERABILITY"
+
+output_contract:
+  every_signal_requires:
+    - "signal_id"
+    - "kind"
+    - "value_or_theme"
+    - "evidence_tier"
+    - "source_record_ids"
+    - "source_field_paths"
+    - "computed_at"
+    - "transformation_version"
+  hypotheses_require: ["evidence_quote_or_pointer", "confidence", "alternative_explanation"]
+  facts_must_be_reproducible_from_named_inputs: true
+  unknown_is_a_valid_value: true

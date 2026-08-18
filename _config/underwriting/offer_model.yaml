@@ -1,0 +1,253 @@
+# Canonical offer rule. engine/underwriting/offer_model.py loads this file.
+#
+# This is the practitioner rule the operation runs on: a fast, defensible price
+# ceiling an acquisitions rep can compute on a call, followed by a buyer-lens
+# check that the resulting margin is one an end investor will actually take.
+#
+#   MAO = (ARV x discount_factor) - estimated_repair_costs - desired_wholesale_fee
+#
+# It does not replace exit_models.yaml. The two run together and answer different
+# questions:
+#
+#   offer_model.yaml   what a wholesaler may offer  (rule of thumb, fast, uniform)
+#   exit_models.yaml   what a buyer can actually pay (full cost stack, per exit)
+#
+# A rule of thumb that outruns the buyer's arithmetic produces a contract nobody
+# assigns. The buyer pressure test below is what stops that, and
+# reconciliation_with_exit_model decides how the two prices combine.
+version: "1.0"
+status: "STRATEGY_BASELINE_PENDING_MARKET_CALIBRATION"
+currency: "USD"
+strategy_source: "docs/STRATEGY_ALIGNMENT.md"
+
+formula:
+  expression: "MAO = (ARV * discount_factor) - estimated_repair_costs - desired_wholesale_fee"
+  arv_basis: "COMP_CONSERVATIVE_CASE"
+  # The rule is written against a single ARV number. Which one is a real choice:
+  # the base case is the honest midpoint, the conservative case is what survives
+  # a comp set being slightly wrong. comp_policy.yaml already computes both and
+  # already declares conservative_case_used_for_offer_ceiling: true, so this
+  # agrees with it rather than restating a second answer.
+  arv_basis_alternatives: ["COMP_BASE_CASE", "COMP_CONSERVATIVE_CASE"]
+  round_offer_to_nearest_usd: 500
+
+# --- Discount factor -------------------------------------------------------
+# The investor margin multiplier. 0.70 is the baseline "70% rule": it leaves the
+# end investor a 30% gross margin to absorb holding costs, debt service, closing
+# costs, and profit.
+#
+# The regime is a market-level fact, not a per-deal judgement. It lives in
+# _config/market/target_market.yaml:underwriting.market_regime and is approved
+# with the rest of the market record. An unset regime does not silently default
+# to the friendliest number -- it blocks, and the reason code says so.
+discount_factor:
+  regimes:
+    COLD_OR_DECLINING:
+      value: 0.65
+      basis: "Extended holding periods and falling retail values need a deeper cushion."
+    STANDARD:
+      value: 0.70
+      basis: "Baseline 70% rule. Balanced absorption, normal days on market."
+    HOT_TIER_1:
+      value: 0.78
+      basis: "Rapid resale liquidity and compressed buyer yield expectations. Range 0.75-0.80."
+    VOLATILE_RATES:
+      value: 0.70
+      basis: "Pricing unchanged; the tightening happens in the comp recency window."
+  hot_market_range: { min: 0.75, max: 0.80 }
+  unset_regime_action: "BLOCK"
+  unset_regime_reason_code: "ECONOMICS.MARKET_REGIME_UNSET"
+  # A per-deal override is a priced exception, not a dial. It names an approver
+  # and it can only move the factor DOWN (a lower factor is a lower offer).
+  per_deal_override:
+    allowed: true
+    direction_allowed: "LOWER_ONLY"
+    approver_role: "ACQUISITIONS_LEAD"
+    must_record: ["deal_id", "approved_factor", "justification", "approver"]
+
+# --- Repair cost basis -----------------------------------------------------
+# The rule uses standardized per-square-foot multipliers so an offer can be made
+# without waiting on a contractor bid. Canonical values live in
+# repair_model.yaml:strategy_multipliers; this block only says which basis the
+# offer rule prefers and what it falls back to.
+repair_cost_basis:
+  preferred: "COMPONENT_SCOPE"
+  fallback: "STRATEGY_SQFT_MULTIPLIER"
+  # A component scope built from real evidence beats a per-sqft multiplier every
+  # time, so it is preferred when one exists. The multiplier is what lets an
+  # offer go out on day one, and it is the only basis available when living area
+  # is the sole condition input -- which, on an on-market listing, it usually is.
+  use_higher_of_both_when_available: true
+  # Both present and disagreeing is information, not a tie to be split. The
+  # higher figure controls; the delta is recorded for the operator.
+  no_basis_action: "BLOCK"
+  no_basis_reason_code: "REHAB.NO_REPAIR_BASIS"
+
+# --- Desired wholesale fee -------------------------------------------------
+# In the rule the fee is an INPUT that lowers the offer, which is the opposite
+# of its role in exit_models.yaml, where the realized fee is a residual after
+# buyer economics. Both are true and neither is redundant:
+#
+#   target_usd here    what the offer is BUILT to leave
+#   realized fee       what is actually left after the buyer test moves the price
+#
+# The buyer test can only move the price down, so the realized fee is never
+# smaller than the target for that reason. It can be smaller because the buyer
+# ceiling was lower than the rule ceiling to begin with -- and when it falls
+# below minimum_usd the deal is not viable.
+desired_wholesale_fee:
+  target_usd: 15000
+  minimum_usd: 10000
+  maximum_usd: 25000
+  basis: "Target assignment revenue, generally bounded between $10,000 and $25,000."
+  below_minimum_action: "BLOCK"
+  below_minimum_reason_code: "ECONOMICS.BELOW_MINIMUM_FEE"
+
+# --- Buyer pressure test ---------------------------------------------------
+# Before an offer is presented, the remaining margin must yield a minimum net
+# profit for the end cash investor. An offer that fails this test does not fail
+# at the seller -- it fails in disposition, weeks later, after the earnest money
+# is committed and the inspection clock is running.
+#
+# The required action is a downward price adjustment, not a rejection. The deal
+# only dies when the adjusted price leaves less than the minimum fee.
+buyer_pressure_test:
+  enabled: true
+  minimum_buyer_net_profit_usd: 30000
+  profit_definition: "ARV - purchase_price - rehab - holding - financing - buyer_acquisition_cost - buyer_resale_cost"
+  # Deliberately excludes the uncertainty reserve from exit_models.yaml. That
+  # reserve is the operator's buffer against being wrong; counting it as buyer
+  # profit would let the same dollar do two jobs.
+  action_when_failed: "REDUCE_OFFER_TO_SATISFY_TEST"
+  reason_code_when_unsatisfiable: "ECONOMICS.BUYER_PROFIT_BELOW_FLOOR"
+  buyer_strategy_basis: "FLIP"
+  cost_source: "_config/underwriting/exit_models.yaml:flip_buyer"
+
+# --- Reconciliation with the exit model ------------------------------------
+# exit_models.yaml produces its ceiling from a STRESSED blend: the low ARV case
+# paired with the high rehab case and an eight-month hold, weighted 60/40 against
+# the base case. That is the right number for a price you would commit to blind.
+#
+# It is not the same question the rule answers. The rule prices what to offer
+# today, on today's estimate, under an inspection contingency that exists to
+# correct the estimate. Capping the rule with the stressed blend would mean the
+# rule never binds and the method is decorative -- on a typical deal the stressed
+# ceiling lands far below it.
+#
+# So the rule controls the OFFER and the exit model controls the GATE. A deal
+# whose conservative-case fee is below the minimum, or whose combined downside is
+# negative, is still rejected outright by exit_models.yaml:approval_gates. What
+# changes is that a surviving deal is offered at the rule price rather than the
+# stress price.
+#
+# The divergence is not hidden. Where the rule ceiling materially exceeds what
+# buyer economics support at BASE assumptions, the artifact says so, and what it
+# means is concrete: this offer works if the repair estimate holds and stops
+# working if it does not. That is a statement about the inspection period, and it
+# is the operator's to act on.
+reconciliation_with_exit_model:
+  mode: "RULE_CONTROLS_WITH_STRESS_WARNING"
+  modes:
+    RULE_CONTROLS_WITH_STRESS_WARNING: >-
+      The rule ceiling controls. A material gap above the base-case buyer
+      ceiling is recorded as a warning, not capped.
+    LOWER_OF_BOTH: >-
+      The lower of the two controls. Choose this to run the operation at the
+      stressed posture -- fewer deals, each with more room to be wrong.
+  # Measured against the BASE-case buyer ceiling, not the stressed blend. Both
+  # describe today's estimate under normal assumptions, so a gap between them is
+  # a real disagreement about price. Measured against the stressed blend instead,
+  # this fires at triple digits on every sound deal, and a warning that always
+  # fires carries no information.
+  warn_when_rule_exceeds_base_case_by_percent: 15
+  warning_reason_code: "ECONOMICS.OFFER_ABOVE_STRESS_CEILING"
+  # The gates below are unaffected by the mode. They reject the deal itself
+  # rather than adjusting its price.
+  gates_always_from_exit_model: true
+
+# --- Offer discrepancy control ---------------------------------------------
+# An automated MAO can outrun real cash-buyer bids in a hyper-local sub-market.
+# The control is not a smaller number; it is a named human check against the
+# actual buyer pool for that cell before the offer is delivered.
+offer_discrepancy_control:
+  require_verified_buyer_in_price_band: true
+  require_buy_box_cell_liquidity: true
+  cell_basis: "_config/scoring/buyer_liquidity_model.yaml"
+  manual_comp_review_required_above_usd: 250000
+  manual_comp_review_role: "ACQUISITIONS_LEAD"
+  reason_code_when_unverified: "BUYER_LIQUIDITY.DRY_CELL"
+
+# --- Creative finance pivot ------------------------------------------------
+# When a seller rejects the cash MAO on price, a higher nominal price can be
+# offered by changing the payment terms instead of the number. This is a real
+# and widely used pivot, and the workflow recognizes it -- but every structure
+# below carries licensing, lending, and disclosure exposure that the cash
+# assignment lane does not.
+#
+# So: the system DETECTS the candidate and routes it. It does not structure,
+# price, paper, or execute one. exit_models.yaml:global_rules.prohibited_structures
+# is the enforcement point and stays as written until a state pack ships a
+# counsel-certified lane.
+creative_finance_pivot:
+  detection_enabled: true
+  execution_enabled: false
+  execution_requires: "counsel-certified product lane in _config/compliance/states/<STATE>/"
+  blocked_reason_code: "LICENSE_REGISTRATION.COUNSEL_CERTIFICATION_MISSING"
+  candidate_triggers:
+    - id: "SELLER_REJECTED_CASH_MAO"
+      check: "seller counter exceeds the cash MAO and the deal is otherwise sound"
+    - id: "LOW_RATE_ASSUMABLE_DEBT"
+      check: "existing senior lien rate materially below prevailing, minimal equity"
+      structure: "SUBJECT_TO"
+    - id: "FREE_AND_CLEAR_PASSIVE_SELLER"
+      check: "no recorded lien and seller states a preference for income over lump sum"
+      structure: "SELLER_FINANCING"
+    - id: "PARTIAL_EQUITY_FAVOURABLE_TERMS"
+      check: "partial equity, favourable existing debt, some cash required at closing"
+      structure: "MORTGAGE_TAKEOVER_HYBRID"
+  on_detection: "EMIT_CANDIDATE_AND_ROUTE_TO_HUMAN"
+  prohibited_without_certification:
+    - "quoting a rate, term, balloon, or payment to a seller"
+    - "representing that existing debt may be left in place"
+    - "preparing or filling any instrument beyond the certified cash templates"
+
+# --- Underwriting sequence -------------------------------------------------
+# The order the practitioner works in. Recorded so an artifact can be read back
+# step by step rather than as a single number.
+sequence:
+  - step: 1
+    action: "BASELINE_ARV_DERIVATION"
+    method: "3-5 comps within the strict comp bands"
+    output: "top_of_market_price_ceiling"
+    canonical_home: "_config/underwriting/comp_policy.yaml"
+  - step: 2
+    action: "DISCOUNT_FACTOR_SELECTION"
+    method: "approved market regime"
+    output: "gross_investor_base_value"
+  - step: 3
+    action: "REPAIR_COST_DEDUCTION"
+    method: "component scope, or per-sqft multiplier when no scope exists"
+    # The method's name for this figure, kept as the method writes it. What it is
+    # worth being explicit about: this is the END BUYER's price, not the seller's.
+    # The offer is this minus the fee, which is why step 4 exists at all, and
+    # testing the buyer's profit at the seller's price is a listed failure mode.
+    # The artifact records the same figure as `buyer_price_ceiling`.
+    output: "post_rehab_adjusted_base"
+    canonical_home: "_config/underwriting/repair_model.yaml"
+  - step: 4
+    action: "WHOLESALE_FEE_DEDUCTION"
+    method: "desired_wholesale_fee.target_usd"
+    output: "preliminary_cash_mao"
+  - step: 5
+    action: "BUYER_PRESSURE_TEST"
+    method: "buyer net profit at the resulting price vs the floor"
+    output: "defensible_final_cash_offer"
+    canonical_home: "_config/underwriting/exit_models.yaml"
+
+output_requirements:
+  every_step_recorded: true
+  both_ceilings_recorded: true
+  controlling_basis_named: true
+  discount_factor_regime_named: true
+  repair_basis_named: true
+  buyer_profit_at_offer_recorded: true

@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/buyer_profile.schema.json",
+  "title": "Buyer Profile",
+  "description": "A buyer counts toward liquidity depth only when every verification element is currently true.",
+  "type": "object",
+  "required": ["buyer_id", "organization_id", "legal_name", "verification", "status", "created_at"],
+  "properties": {
+    "buyer_id": { "type": "string" },
+    "organization_id": { "type": "string" },
+    "legal_name": { "type": "string" },
+    "entity_type": { "enum": ["INDIVIDUAL", "LLC", "CORPORATION", "PARTNERSHIP", "TRUST", "FUND", "OTHER", "UNKNOWN"] },
+    "state_of_formation": { "type": ["string", "null"] },
+    "status": { "enum": ["VERIFIED", "UNVERIFIED", "PROVISIONAL", "DORMANT", "SUSPENDED", "RETIRED"] },
+    "status_reason": { "type": ["string", "null"] },
+
+    "verification": {
+      "type": "object",
+      "required": ["identity_verified", "contact_permission_recorded", "buy_box_current", "funding_evidence_current", "assignment_posture_recorded", "no_active_flags"],
+      "properties": {
+        "identity_verified": { "type": "boolean" },
+        "identity_method": { "type": ["string", "null"] },
+        "identity_verified_at": { "type": ["string", "null"], "format": "date-time" },
+        "contact_permission_recorded": { "type": "boolean" },
+        "buy_box_current": { "type": "boolean" },
+        "funding_evidence_current": { "type": "boolean" },
+        "assignment_posture_recorded": { "type": "boolean" },
+        "buyer_disclosures_acknowledged": { "type": ["boolean", "null"] },
+        "no_active_flags": { "type": "boolean" },
+        "verified_by": { "type": ["string", "null"] },
+        "verified_at": { "type": ["string", "null"], "format": "date-time" },
+        "failures": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+
+    "authorized_contacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["contact_id", "name", "role"],
+        "properties": {
+          "contact_id": { "type": "string" },
+          "name": { "type": "string" },
+          "role": { "type": "string" },
+          "signing_authority": { "type": ["boolean", "null"] },
+          "channel_consents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["channel", "consent_recorded_at"],
+              "properties": {
+                "channel": { "enum": ["EMAIL", "CALL", "SMS", "MAIL"] },
+                "consent_recorded_at": { "type": "string", "format": "date-time" },
+                "consent_evidence_id": { "type": ["string", "null"] },
+                "opted_out": { "type": "boolean", "default": false }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+
+    "buy_box_ids": { "type": "array", "items": { "type": "string" } },
+
+    "funding": {
+      "type": "object",
+      "properties": {
+        "source": { "enum": ["CASH", "HARD_MONEY", "PRIVATE_LENDER", "DSCR_LOAN", "CONVENTIONAL", "LINE_OF_CREDIT", "INSTITUTIONAL_FACILITY", "UNKNOWN"] },
+        "proof_of_funds_on_file": { "type": "boolean" },
+        "proof_of_funds_id": { "type": ["string", "null"] },
+        "proof_of_funds_issued_at": { "type": ["string", "null"] },
+        "proof_of_funds_expires_at": { "type": ["string", "null"] },
+        "verification_method": { "enum": ["BANK_LETTER_VERIFIED_WITH_ISSUER", "LENDER_LETTER_VERIFIED_WITH_ISSUER", "STATEMENT_REDACTED", "TITLE_PARTNER_CONFIRMATION", "SELF_REPORTED_UNVERIFIED"] },
+        "verified_with_issuer": { "type": ["boolean", "null"] },
+        "verified_by": { "type": ["string", "null"] },
+        "note": { "type": ["string", "null"], "description": "The platform never generates or vouches for a funding document." }
+      },
+      "additionalProperties": false
+    },
+
+    "execution_profile": {
+      "type": "object",
+      "properties": {
+        "assignment_posture": { "enum": ["ACCEPTS_ASSIGNMENT", "REQUIRES_DOUBLE_CLOSE", "EITHER", "REFUSES_BOTH", "UNKNOWN"] },
+        "earnest_money_typical_usd": { "type": ["number", "null"] },
+        "earnest_money_hard_day": { "type": ["integer", "null"] },
+        "inspection_period_days": { "type": ["integer", "null"] },
+        "access_requirement": { "type": ["string", "null"] },
+        "close_days_typical": { "type": ["integer", "null"] },
+        "close_days_minimum": { "type": ["integer", "null"] },
+        "title_company_preference": { "type": ["string", "null"] },
+        "title_company_required": { "type": ["boolean", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "performance": {
+      "type": "object",
+      "properties": {
+        "score": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "provisional": { "type": "boolean", "default": true },
+        "event_counts": { "type": "object", "additionalProperties": { "type": "integer" } },
+        "response_rate": { "type": ["number", "null"] },
+        "bid_rate": { "type": ["number", "null"] },
+        "close_rate": { "type": ["number", "null"] },
+        "deposit_failure_rate": { "type": ["number", "null"] },
+        "retrade_rate": { "type": ["number", "null"] },
+        "mean_retrade_percent": { "type": ["number", "null"] },
+        "buyer_fault_cancellation_rate": { "type": ["number", "null"] },
+        "median_days_to_close": { "type": ["number", "null"] },
+        "active_actions": { "type": "array", "items": { "type": "string" } },
+        "computed_at": { "type": ["string", "null"], "format": "date-time" }
+      },
+      "additionalProperties": false
+    },
+
+    "flags": {
+      "type": "array",
+      "items": { "enum": ["UNPROVEN_REQUIRES_BACKUP", "RETRADE_RISK", "DEPOSIT_RISK", "DORMANT", "DISPUTE_OPEN", "FRAUD_SUSPECTED", "SUSPENDED"] }
+    },
+    "suspension": {
+      "type": ["object", "null"],
+      "properties": {
+        "reason": { "type": "string" },
+        "suspended_at": { "type": "string", "format": "date-time" },
+        "suspended_by": { "type": "string" },
+        "reinstatement_conditions": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+
+    "created_at": { "type": "string", "format": "date-time" },
+    "updated_at": { "type": ["string", "null"], "format": "date-time" }
+  },
+  "additionalProperties": false
+}
