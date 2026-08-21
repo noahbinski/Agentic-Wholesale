@@ -1,0 +1,6 @@
+@import "tailwindcss";
+@import "@wholesale-os/ui/tokens.css";
+
+/* Shared primitives live outside this app, so Tailwind must scan them too. */
+@source "../../../packages/ui/src";
+@source "../../../packages/config-ui-metadata/src";

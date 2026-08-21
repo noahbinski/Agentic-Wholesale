@@ -25,6 +25,32 @@ python -m pytest tests/ -q
 `doctor` verifies the workspace is internally consistent. The suite verifies
 behaviour. Both should be clean before anything else.
 
+## Operator application
+
+An optional, additive operator console lives in `apps/web`, with a narrow
+application boundary in `services/application_api`. It renders canonical state
+and calls this engine; it decides nothing the engine decides and stores no second
+copy of any fact.
+
+```bash
+pip install -e "services/application_api[dev]"
+pnpm install --frozen-lockfile
+make api-dev     # terminal 1
+make dev         # terminal 2
+```
+
+A fresh clone opens to a console that reports **nothing is configured** — no
+market, no approved source, no database, no durable workflow runtime, no model
+gateway. That is correct, not a setup failure, and every unavailable capability
+names the adapter it needs and what its absence costs.
+
+Running the console changes nothing about whether a market may be worked, a
+source may be run, or a person may be contacted. Those remain governed by the
+evidence, approvals, and stage gates described below. See
+[`docs/ui/README.md`](docs/ui/README.md), and
+[`docs/ui/IMPLEMENTATION_STATUS.md`](docs/ui/IMPLEMENTATION_STATUS.md) for
+exactly what is and is not built.
+
 ## What is here
 
 | Area | Contents |

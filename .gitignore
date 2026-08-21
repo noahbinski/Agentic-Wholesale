@@ -31,3 +31,11 @@ node_modules/
 .next/
 dist/
 .DS_Store
+
+# Operator application (additive build)
+.turbo/
+playwright-report/
+test-results/
+*.tsbuildinfo
+.venv/
+next-env.d.ts

@@ -1,0 +1,25 @@
+{
+  "name": "agentic-wholesale-application",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Operator console for the Agentic Wholesale operating system. Additive to the deterministic engine; it renders canonical state and never re-decides it.",
+  "packageManager": "pnpm@10.33.3",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @wholesale-os/web dev",
+    "build": "pnpm --filter @wholesale-os/web build",
+    "start": "pnpm --filter @wholesale-os/web start",
+    "lint": "pnpm --recursive --if-present run lint",
+    "typecheck": "pnpm --recursive --if-present run typecheck",
+    "test": "pnpm --recursive --if-present run test",
+    "test:e2e": "pnpm --filter @wholesale-os/web test:e2e",
+    "generate:api": "node scripts/generate-api-client.mjs",
+    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.4.4",
+    "typescript": "^5.7.2"
+  }
+}
